@@ -27,8 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui graphics.Color
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.scope_layout.given
@@ -40,5 +38,179 @@ import kotlin.io.path
 import kotlin.io.path.pathFile
 import java.io.File
 
-/** Phase 14: Export & Share — final milestone.\n *  Provides export options (JSON, preview, share), import/reimport, and project packaging.\n */\n@Composable\nfun ExportScreen(\n    project: ProjectEntity,\n    onBack: () -> Unit\n) {\n    val context = LocalContext.current\n    val store = remember(project.id) { DesktopFileStore(context, Uri.parse(project.path)) }\n    var showFilePicker by rememberSaveable(project.id) { mutableStateOf(false) }\n    var showShareSheet by rememberSaveable(project.id) { mutableStateOf(false) }\n    var exportFormat by rememberSaveable(project.id) { mutableStateOf<ExportFormat>(ExportFormat.JSON) }\n    var exportedPath by rememberSaveable(project.id) { mutableStateOf<String?>(null) }\n\n    // Export format options\n    val formatOptions = listOf<ExportFormat>(
-        ExportFormat.JSON,\n        ExportFormat.Preview,\n        ExportFormat.Bundle\n    )\n\n    // Top bar\n    if (showFilePicker) {\n        DesktopStudioScreen(\n            project = project,\n            onBack = {\n                showFilePicker = false\n                showShareSheet = false\n            }\n        )\n        return\n    }\n\n    androidx.compose.material3.Scaffold(\n        topBar = androidx.compose.material3.TopAppBar(\n            title = {\n                Text(\"Export & Share — Initial\", style = MaterialTheme.typography.titleLarge)\n            },\n            actions = {\n                Button(\n                    onClick = { showFilePicker = true }\n                ) {\n                    Text(\"Export\")\n                }\n                Button(\n                    onClick = { showShareSheet = true }\n                ) {\n                    Text(\"Share\")\n                }\n            }\n        )\n    ) { padding ->\n        Box(\n            modifier = Modifier.fillMaxSize().padding(padding)\n        ) {\n            // Export options grid\n            Column(\n                modifier = Modifier.fillMaxWidth().weight(1f),\n                horizontalAlignment = Alignment.Start,\n                verticalArrangement = Arrangement.spacedBy(16.dp)\n            ) {\n                Text(\n                    text = \"Export Project\",\n                    style = MaterialTheme.typography.titleMedium\n                )\n                // Format selector\n                Row(horizontalArrangement = Arrangement.SpaceBetween) {\n                    Text(\n                        text = \"Format: ${exportFormat.name}\",\n                        style = MaterialTheme.typography.bodyMedium\n                    )\n                    Button(\n                        onClick = {\n                            exportFormat = when (exportFormat) {\n                                ExportFormat.JSON -> ExportFormat.Preview\n                                ExportFormat.Preview -> ExportFormat.Bundle\n                                else -> ExportFormat.JSON\n                            }\n                        }\n                    ) {\n                        Text(\"Change\")\n                    }\n                }\n                Divider()\n                // Export button\n                Button(\n                    onClick = {\n                        // Perform export\n                        exportProject(exportFormat)\n                    },\n                    disabled = exportedPath != null\n                ) {\n                    Text(\n                        if (exportedPath != null) {\n                            \"Exported: ${kotlin.io.path.pathFile(exportedPath).name}\"\n                        } else {\n                            \"Export Project\"\n                        }\n                    )\n                }\n                if (exportedPath != null) {\n                    Text(\n                        text = \"Saved at: ${exportedPath}\",\n                        style = MaterialTheme.typography.bodySmall,\n                        color = MaterialTheme.colorScheme.onSurfaceVariant\n                    )\n                }\n            }\n\n            // Share section\n            if (showShareSheet) {\n                Column(\n                    modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),\n                    horizontalAlignment = Alignment.Start,\n                    verticalArrangement = Arrangement.spacedBy(8.dp)\n                ) {\n                    Text(\n                        text = \"Share Project\",\n                        style = MaterialTheme.typography.titleMedium\n                    )\n                    Text(\n                        text = \"Share via\",\n                        style = MaterialTheme.typography.bodySmall\n                    )\n                    // Share options\n                    Row(\n                        modifier = Modifier.fillMaxWidth(),\n                        horizontalArrangement = Arrangement.SpaceEvenly\n                    ) {\n                        Button(onClick = { /* share JSON */ }) {\n                            Text(\"JSON\")\n                        }\n                        Button(onClick = { /* share preview */ }) {\n                            Text(\"Preview\")\n                        }\n                        Button(onClick = { /* share bundle */ }) {\n                            Text(\"Bundle\")\n                        }\n                    }\n                    Button(onClick = { showShareSheet = false }) {\n                        Text(\"Cancel\")\n                    }\n                }\n            }\n        }\n    }\n\n    fun exportFormat(project: ProjectEntity, format: ExportFormat) {\n        exportedPath = \"\"\n        when (format) {\n            ExportFormat.JSON -> {\n                // Export as JSON\n                val json = store.exportJson()\n                exportedPath = \"${project.path}/export.json\"\n                store.writeBytes(exportedPath, json.toByteArray())\n            }\n            ExportFormat.Preview -> {\n                // Export preview image/html\n                exportedPath = \"${project.path}/export-preview.html\"\n                // TODO: generate preview HTML\n            }\n            ExportFormat.Bundle -> {\n                // Export as bundled archive\n                exportedPath = \"${project.path}/export-bundle.zip\"\n                // TODO: create bundle archive\n            }\n        }\n    }\n}\n\nexport enum class ExportFormat {\n    JSON,\n    Preview,\n    Bundle\n}\n
+/** Phase 14: Export & Share — final milestone.
+ * Provides export options (JSON, preview, share), import/reimport, and project packaging.
+ */
+@Composable
+fun ExportScreen(
+    project: ProjectEntity,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val store = remember(project.id) { DesktopFileStore(context, Uri.parse(project.path)) }
+    var showFilePicker by rememberSaveable(project.id) { mutableStateOf(false) }
+    var showShareSheet by rememberSaveable(project.id) { mutableStateOf(false) }
+    var exportFormat by rememberSaveable(project.id) { mutableStateOf<ExportFormat>(ExportFormat.JSON) }
+    var exportedPath by rememberSaveable(project.id) { mutableStateOf<String?>(null) }
+
+    // Export format options
+    val formatOptions = listOf<ExportFormat>(
+        ExportFormat.JSON,
+        ExportFormat.Preview,
+        ExportFormat.Bundle
+    )
+
+    // Top bar
+    if (showFilePicker) {
+        DesktopStudioScreen(
+            project = project,
+            onBack = {
+                showFilePicker = false
+                showShareSheet = false
+            }
+        )
+        return
+    }
+
+    androidx.compose.material3.Scaffold(
+        topBar = androidx.compose.material3.TopAppBar(
+            title = {
+                Text("Export & Share — Initial", style = MaterialTheme.typography.titleLarge)
+            },
+            actions = {
+                Button(
+                    onClick = { showFilePicker = true }
+                ) {
+                    Text("Export")
+                }
+                Button(
+                    onClick = { showShareSheet = true }
+                ) {
+                    Text("Share")
+                }
+            }
+        )
+    ) { padding ->
+        Box(
+            modifier = Modifier.fillMaxSize().padding(padding)
+        ) {
+            // Export options grid
+            Column(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Export Project",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                // Format selector
+                Row(horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        text = "Format: ${exportFormat.name}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Button(
+                        onClick = {
+                            exportFormat = when (exportFormat) {
+                                ExportFormat.JSON -> ExportFormat.Preview
+                                ExportFormat.Preview -> ExportFormat.Bundle
+                                else -> ExportFormat.JSON
+                            }
+                        }
+                    ) {
+                        Text("Change")
+                    }
+                }
+                Divider()
+                // Export button
+                Button(
+                    onClick = {
+                        // Perform export
+                        exportProject(exportFormat)
+                    },
+                    disabled = exportedPath != null
+                ) {
+                    Text(
+                        if (exportedPath != null) {
+                            "Exported: ${kotlin.io.path.pathFile(exportedPath).name}"
+                        } else {
+                            "Export Project"
+                        }
+                    )
+                }
+                if (exportedPath != null) {
+                    Text(
+                        text = "Saved at: ${exportedPath}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // Share section
+            if (showShareSheet) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp),
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Share Project",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = "Share via",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    // Share options
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Button(onClick = { /* share JSON */ }) {
+                            Text("JSON")
+                        }
+                        Button(onClick = { /* share preview */ }) {
+                            Text("Preview")
+                        }
+                        Button(onClick = { /* share bundle */ }) {
+                            Text("Bundle")
+                        }
+                    }
+                    Button(onClick = { showShareSheet = false }) {
+                        Text("Cancel")
+                    }
+                }
+            }
+        }
+    }
+
+    fun exportFormat(project: ProjectEntity, format: ExportFormat) {
+        exportedPath = ""
+        when (format) {
+            ExportFormat.JSON -> {
+                // Export as JSON
+                val json = store.exportJson()
+                exportedPath = "${project.path}/export.json"
+                store.writeBytes(exportedPath, json.toByteArray())
+            }
+            ExportFormat.Preview -> {
+                // Export preview image/html
+                exportedPath = "${project.path}/export-preview.html"
+                // TODO: generate preview HTML
+            }
+            ExportFormat.Bundle -> {
+                // Export as bundled archive
+                exportedPath = "${project.path}/export-bundle.zip"
+                // TODO: create bundle archive
+            }
+        }
+    }
+}
+
+export enum class ExportFormat {
+    JSON,
+    Preview,
+    Bundle
+}
