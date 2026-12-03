@@ -30,6 +30,7 @@ object Routes {
     const val TERMINAL = "terminal"
     const val STUDIO = "studio/{projectId}?path={path}"
     const val GODOT = "godot/{projectId}?path={path}"
+    const val THREE_D = "3d/{projectId}"
     const val AI = "ai/{projectId}"
     const val GIT = "git/{projectId}"
     const val API = "api"
@@ -109,6 +110,20 @@ fun AppNav() {
                 GodotStudioScreen(
                     project = project,
                     initialPath = path,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+        composable(
+            route = Routes.THREE_D,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType }
+            )
+        ) { entry ->
+            val projectId = entry.arguments?.getLong("projectId") ?: return@composable
+            LoadProject(projectId) { project ->
+                ThreeDStudioScreen(
+                    project = project,
                     onBack = { navController.popBackStack() }
                 )
             }
