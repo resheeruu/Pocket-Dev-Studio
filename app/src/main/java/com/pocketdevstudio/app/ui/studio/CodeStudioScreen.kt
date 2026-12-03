@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -739,8 +740,8 @@ private fun DiagnosticsPanel(
     }
 }
 
-private fun tokenColor(kind: SyntaxHighlighter.TokenKind, scheme: ColorScheme) =
-    val color = if (kind == SyntaxHighlighter.TokenKind.COMMENT) {
+private fun tokenColor(kind: SyntaxHighlighter.TokenKind, scheme: ColorScheme): Color {
+    return if (kind == SyntaxHighlighter.TokenKind.COMMENT) {
         scheme.onSurface.copy(alpha = 0.55f)
     } else if (kind == SyntaxHighlighter.TokenKind.STRING) {
         scheme.tertiary
@@ -757,6 +758,7 @@ private fun tokenColor(kind: SyntaxHighlighter.TokenKind, scheme: ColorScheme) =
     } else {
         scheme.onSurface
     }
+}
 
 /** Phase 9: Canvas painting modes. */
 enum class CanvasMode { Design, Paint }
