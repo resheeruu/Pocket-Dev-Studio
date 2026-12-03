@@ -29,6 +29,7 @@ object Routes {
     const val RUN = "run"
     const val TERMINAL = "terminal"
     const val STUDIO = "studio/{projectId}?path={path}"
+    const val GODOT = "godot/{projectId}?path={path}"
     const val AI = "ai/{projectId}"
     const val GIT = "git/{projectId}"
     const val API = "api"
@@ -89,6 +90,23 @@ fun AppNav() {
             val path = entry.arguments?.getString("path") ?: return@composable
             LoadProject(projectId) { project ->
                 CodeStudioScreen(
+                    project = project,
+                    initialPath = path,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+        composable(
+            route = Routes.GODOT,
+            arguments = listOf(
+                navArgument("projectId") { type = NavType.LongType },
+                navArgument("path") { defaultValue = "" }
+            )
+        ) { entry ->
+            val projectId = entry.arguments?.getLong("projectId") ?: return@composable
+            val path = entry.arguments?.getString("path") ?: return@composable
+            LoadProject(projectId) { project ->
+                GodotStudioScreen(
                     project = project,
                     initialPath = path,
                     onBack = { navController.popBackStack() }
