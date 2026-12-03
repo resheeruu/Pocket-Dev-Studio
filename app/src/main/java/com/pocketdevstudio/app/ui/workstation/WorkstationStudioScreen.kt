@@ -265,11 +265,11 @@ enum class AffordableSizeClass {
 @Composable
 fun currentUiMode(): String {
     val config = LocalConfiguration.current
-    return when {
-        config.smallestScreenWidthDp >= 600 && config.orientation == Configuration.ORIENTATION_LANDSCAPE =>
-            "workstation"
-        config.smallestScreenWidthDp >= 600 =>
-            "desktop"
-        else -> "mobile"
+    return if (config.smallestScreenWidthDp >= 600 && config.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        "workstation"
+    } else if (config.smallestScreenWidthDp >= 600) {
+        "desktop"
+    } else {
+        "mobile"
     }
 }
