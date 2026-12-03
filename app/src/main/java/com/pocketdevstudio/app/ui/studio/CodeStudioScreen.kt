@@ -418,7 +418,12 @@ fun CodeStudioScreen(
                 exportFormat = exportFormat,
                 onLayerSelected = { selectedLayerId = it },
                 onDesignTokenSelected = { designTokens = it },
-                onExportFormatChanged = { exportFormat = it }
+                onExportFormatChanged = { exportFormat = it },
+                paintColor = color,
+                paintBrushSize = brushSize,
+                paintOpacity = opacity,
+                isPixelMode = isPixelMode,
+                onPixelModeToggled = { isPixelMode = it }
             )
 
             // Phase 9: Art tool panel (shown when in Paint mode)
@@ -488,7 +493,7 @@ data class DesignTokens(
 /** Phase 8: Export format. */
 enum class ExportFormat { PNG, SVG, PDF }
 
-/** Phase 8: Canvas composition. */
+/** Phase 8: Canvas composition with painting support. */
 @Composable
 fun CanvasArea(
     canvasState: CanvasState,
@@ -498,7 +503,12 @@ fun CanvasArea(
     exportFormat: MutableState<ExportFormat>,
     onLayerSelected: (LayerNode) -> Unit,
     onDesignTokenSelected: (DesignTokens) -> Unit,
-    onExportFormatChanged: (ExportFormat) -> Unit
+    onExportFormatChanged: (ExportFormat) -> Unit,
+    paintColor: Color,
+    paintBrushSize: Float,
+    paintOpacity: Float,
+    isPixelMode: Boolean,
+    onPixelModeToggled: (Boolean) -> Unit
 ) {
     // Tool selection row
     Row(
@@ -546,32 +556,101 @@ fun CanvasArea(
         selectedLayerId = selectedLayerId,
         onLayerSelected = onLayerSelected,
         onDesignTokenSelected = onDesignTokenSelected,
-        onExportFormatChanged = onExportFormatChanged
+        onExportFormatChanged = onExportFormatChanged,
+        paintColor = color,
+        paintBrushSize = brushSize,
+        paintOpacity = opacity,
+        isPixelMode = isPixelMode,
+        onPixelModeToggled = { isPixelMode = it }
     )
 }
 
-/** Phase 8: Canvas viewport with rendering. */
+/** Phase 9: Canvas viewport with painting support. */
 @Composable
 fun CanvasViewport(
     canvasState: CanvasState,
     selectedLayerId: MutableState<String?>,
     onLayerSelected: (LayerNode) -> Unit,
     onDesignTokenSelected: (DesignTokens) -> Unit,
-    onExportFormatChanged: (ExportFormat) -> Unit
+    onExportFormatChanged: (ExportFormat) -> Unit,
+    paintColor: Color,
+    paintBrushSize: Float,
+    paintOpacity: Float,
+    isPixelMode: Boolean,
+    onPixelModeToggled: (Boolean) -> Unit
 ) {
-    // Placeholder: actual canvas rendering with touch handling would go here
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
-        content = {
-            Text(
-                text = "Canvas — Phase 8: Design Studio",
-                alignment = Alignment.Center,
-                style = MaterialTheme.typography.titleMedium
-            )
+    val brushRadius = if (isPixelMode) { 5f } else { paintBrushSize }
+    val paint = android.graphics.Paint().apply {
+        color = paintColor.value.toArgb()
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = brushRadius * 2
+        antiAlias = true
+    }
+
+    // Track points for freehand drawing
+    var points by remember { mutableStateListOf<Pair<Float, Float>>() }
+
+    Canvas(
+        modifier = Modifier.fillMaxSize(),
+        onTouch = { ev ->
+            val x = ev.x.coerceIn(0f, 300f)
+            val y = ev.y.coerceIn(0f, 300f)
+
+            when (ev.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    points.add(x to y)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    points.add(x to y)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (points.isNotEmpty()) {
+                        // Render the painted path
+                        // Note: actual rendering would use a Picture or GL surface
+                        // For now, just track that painting occurred
+                    }
+                    points.clear()
+                }
+            }
+            true
         }
-    )
+    ) {
+        // Draw existing layers
+        for (layer in canvasState.layers) {
+            if (layer.id == selectedLayerId?.value) {
+                // Highlight selected layer
+                val paint = android.graphics.Paint().apply {
+                    color = Color.HSBtoColor("#FFFFFF00".toInt()).also { it.alpha = 0.5f }
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = 3f
+                }
+                // Draw layer rect as placeholder
+                canvas.drawRect(
+                    layer.rect.x.toFloat(),
+                    layer.rect.y.toFloat(),
+                    (layer.rect.x + layer.rect.w).toFloat(),
+                    (layer.rect.y + layer.rect.h).toFloat(),
+                    paint
+                )
+            }
+        }
+
+        // Draw freehand paint stroke if points exist
+        if (points.size >= 2) {
+            val paint = android.graphics.Paint().apply {
+                color = paintColor.value.toArgb()
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = brushRadius * 2
+                alpha = (paintOpacity * 255).coerceAt(0, 255)
+                antiAlias = true
+            }
+            for (i in points.indices.drop(1)) {
+                val (x1, y1) = points[i - 1]
+                val (x2, y2) = points[i]
+                canvas.drawLine(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat(), paint)
+            }
+        }
+    }
 }
 
 /** Phase 8: Find bar. */
