@@ -17,7 +17,10 @@ import androidx.compose.ui.semantics.isFocusable
 import androidx.compose.ui.semantics.clickable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.rememberMapOf
 import androidx.compose.ui.util.rememberTable
+import androidx.compose.ui.configuration.Configuration
+import androidx.compose.ui.configuration.LocalConfiguration
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.viewinterop.ViewContainer
 import androidx.lifecycle.viewmodel.compose.viewModel

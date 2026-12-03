@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.geometry.Dimension
-import androidx.compose.ui.scope_layout.given
+
 import com.pocketdevstudio.app.data.ProjectEntity
 import com.pocketdevstudio.app.ui.screen.AppNavDestination
 
