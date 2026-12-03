@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.pocketdevstudio.app.data.ProjectEntity
 
 /** Phase 14: Export & Share — final milestone. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportScreen(
     project: ProjectEntity,

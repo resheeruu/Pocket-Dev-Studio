@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.pocketdevstudio.app.data.ProjectEntity
 
 /** Phase 13: Workstation and external devices — initial implementation. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkstationStudioScreen(
     project: ProjectEntity,
