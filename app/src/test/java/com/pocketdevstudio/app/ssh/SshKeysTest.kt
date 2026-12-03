@@ -24,7 +24,7 @@ class SshKeysTest {
             (((decoded[1].toInt() and 0xff) shl 16)) or
             (((decoded[2].toInt() and 0xff) shl 8)) or
             ((decoded[3].toInt() and 0xff)))
-        assertEquals("ssh-rsa", String(decoded, 7, 7, Charsets.US_ASCII))
+        assertEquals("ssh-rsa", String(decoded, 4, 7, Charsets.US_ASCII))
     }
 
     @Test
