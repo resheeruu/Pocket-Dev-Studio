@@ -499,6 +499,7 @@ fun CanvasViewport(
     )
 }
 
+/** Phase 8: Find bar. */
 @Composable
 private fun FindBar(
     query: String,
@@ -558,6 +559,7 @@ private fun FindBar(
     }
 }
 
+/** Phase 8: Diagnostics panel. */
 @Composable
 private fun DiagnosticsPanel(
     sourceName: String,
