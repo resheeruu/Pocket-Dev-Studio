@@ -20,7 +20,6 @@ import com.pocketdevstudio.app.ui.runtime.RunCommandScreen
 import com.pocketdevstudio.app.ui.screens.DashboardScreen
 import com.pocketdevstudio.app.ui.screens.SettingsScreen
 import com.pocketdevstudio.app.ui.studio.CodeStudioScreen
-import com.pocketdevstudio.app.ui.studio.DesignStudioScreen
 import com.pocketdevstudio.app.ui.terminal.TerminalStudioScreen
 import kotlinx.coroutines.flow.first
 
@@ -107,7 +106,7 @@ fun AppNav() {
             val projectId = entry.arguments?.getLong("projectId") ?: return@composable
             val path = entry.arguments?.getString("path") ?: return@composable
             LoadProject(projectId) { project ->
-                DesignStudioScreen(
+                CodeStudioScreen(
                     project = project,
                     initialPath = path,
                     onBack = { navController.popBackStack() }
