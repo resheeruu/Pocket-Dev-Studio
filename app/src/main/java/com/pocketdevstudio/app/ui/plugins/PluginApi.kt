@@ -88,10 +88,10 @@ class PluginManager {
 }
 
 /** Default plugin context implementation. */
-class PluginContextImpl(val pluginId: String) : PluginContext {
+class PluginContextImpl(override val pluginId: String) : PluginContext {
     override val appWorkspace: String = ""
 
-    override fun requestApproval(tier: Int, command: String, args: Map<String, String>): Boolean = {
+    override fun requestApproval(tier: Int, command: String, args: Map<String, String>): Boolean {
         // Default: always deny for tier > 0, allow read-only for tier 0
         return tier <= 0
     }
