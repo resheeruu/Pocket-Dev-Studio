@@ -398,6 +398,7 @@ fun DesignStudioScreen(
                 designTokens = designTokens,
                 exportFormat = exportFormat,
                 onLayerSelected = { selectedLayerId = it },
+                onDesignTokenSelected = { designTokens = it },
                 onExportFormatChanged = { exportFormat = it }
             )
         }
