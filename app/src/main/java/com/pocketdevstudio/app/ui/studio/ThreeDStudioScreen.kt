@@ -83,8 +83,8 @@ fun ThreeDStudioScreen(
     ) {
         companion object {
             fun fromPreset(name: String): ThreeDScene {
-                return when (name) {
-                    "cube" -> ThreeDScene(
+                if (name == "cube") {
+                    return ThreeDScene(
                         nodes = listOf(
                             SceneNode(id = "cube", name = "Cube", kind = SceneKind.CUBE),
                             SceneNode(id = "light", name = "Light", kind = SceneKind.LIGHT)
@@ -92,22 +92,23 @@ fun ThreeDStudioScreen(
                         ambientLight = Color(0xFF1A1A1A),
                         directionalLight = Color(0xFFCCCCCC)
                     )
-                    else -> ThreeDScene()
                 }
+                return ThreeDScene()
             }
         }
     }
 
     // Build scene graph
     val rootNode = remember {
-        when (scene.nodes.isNotEmpty()) {
-            scene.nodes[0] -> SceneNode(
+        if (scene.nodes.isNotEmpty()) {
+            SceneNode(
                 id = "root",
                 name = "Scene Root",
                 kind = SceneKind.EMPTY,
                 children = scene.nodes
             )
-            else -> SceneNode(id = "root", name = "Scene Root", kind = SceneKind.EMPTY)
+        } else {
+            SceneNode(id = "root", name = "Scene Root", kind = SceneKind.EMPTY, children = emptyList())
         }
     }
 

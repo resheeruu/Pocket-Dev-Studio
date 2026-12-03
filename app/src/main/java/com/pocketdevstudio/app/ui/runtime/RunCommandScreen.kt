@@ -60,17 +60,16 @@ fun RunCommandScreen(onBack: () -> Unit) {
         errorLine = ""
         runningId = TermuxRuntime.run(context, command) { outcome ->
             running = false
-            when (outcome) {
-                is ExecutionOutcome.Completed -> {
+            if (outcome is ExecutionOutcome.Completed) {
                     val r = outcome.result
                     val combined = listOf(r.stdout, r.stderr)
                         .filter { it.isNotBlank() }
                         .joinToString("\n")
                     output = combined
                     exitLine = "exit code: ${r.exitCode}"
+                } else if (outcome is ExecutionOutcome.Failed) {
+                    errorLine = outcome.error.message
                 }
-                is ExecutionOutcome.Failed -> errorLine = outcome.error.message
-            }
         }
     }
 

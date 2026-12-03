@@ -112,11 +112,13 @@ fun ExportScreen(
                     )
                     Button(
                         onClick = {
-                            exportFormat = when (exportFormat) {
-                                ExportFormat.JSON -> ExportFormat.Preview
-                                ExportFormat.Preview -> ExportFormat.Bundle
-                                else -> ExportFormat.JSON
-                            }
+                            if (exportFormat == ExportFormat.JSON) {
+                    exportFormat = ExportFormat.Preview
+                } else if (exportFormat == ExportFormat.Preview) {
+                    exportFormat = ExportFormat.Bundle
+                } else {
+                    exportFormat = ExportFormat.JSON
+                }
                         }
                     ) {
                         Text("Change")
@@ -188,23 +190,19 @@ fun ExportScreen(
 
     fun exportFormat(project: ProjectEntity, format: ExportFormat) {
         exportedPath = ""
-        when (format) {
-            ExportFormat.JSON -> {
-                // Export as JSON
-                val json = store.exportJson()
-                exportedPath = "${project.path}/export.json"
-                store.writeBytes(exportedPath, json.toByteArray())
-            }
-            ExportFormat.Preview -> {
-                // Export preview image/html
-                exportedPath = "${project.path}/export-preview.html"
-                // TODO: generate preview HTML
-            }
-            ExportFormat.Bundle -> {
-                // Export as bundled archive
-                exportedPath = "${project.path}/export-bundle.zip"
-                // TODO: create bundle archive
-            }
+        if (format == ExportFormat.JSON) {
+            // Export as JSON
+            val json = store.exportJson()
+            exportedPath = "${project.path}/export.json"
+            store.writeBytes(exportedPath, json.toByteArray())
+        } else if (format == ExportFormat.Preview) {
+            // Export preview image/html
+            exportedPath = "${project.path}/export-preview.html"
+            // TODO: generate preview HTML
+        } else if (format == ExportFormat.Bundle) {
+            // Export as bundled archive
+            exportedPath = "${project.path}/export-bundle.zip"
+            // TODO: create bundle archive
         }
     }
 }

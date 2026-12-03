@@ -138,10 +138,12 @@ fun CommandCenterScreen(
         scope.launch {
             try {
                 session.submit(task.trim(), role)
-                statusLine = when (session.phase) {
-                    TaskSession.Phase.BLOCKED -> session.lastError ?: "Plan blocked"
-                    TaskSession.Phase.AWAITING_APPROVAL -> "Plan ready — review and approve."
-                    else -> ""
+                if (session.phase == TaskSession.Phase.BLOCKED) {
+                    statusLine = session.lastError ?: "Plan blocked"
+                } else if (session.phase == TaskSession.Phase.AWAITING_APPROVAL) {
+                    statusLine = "Plan ready — review and approve."
+                } else {
+                    statusLine = ""
                 }
             } catch (e: Exception) {
                 statusLine = e.message ?: e.javaClass.simpleName
@@ -158,10 +160,10 @@ fun CommandCenterScreen(
         scope.launch {
             try {
                 session.executeApproved()
-                statusLine = when (session.phase) {
-                    TaskSession.Phase.DONE ->
-                        "Done — ${session.evidence.size} command(s) verified."
-                    else -> session.lastError ?: "Execution stopped."
+                if (session.phase == TaskSession.Phase.DONE) {
+                    statusLine = "Done — ${session.evidence.size} command(s) verified."
+                } else {
+                    statusLine = session.lastError ?: "Execution stopped."
                 }
             } catch (e: Exception) {
                 statusLine = e.message ?: e.javaClass.simpleName
@@ -273,11 +275,12 @@ fun CommandCenterScreen(
                 StatusText("Working…", MaterialTheme.colorScheme.primary)
             }
             if (statusLine.isNotBlank()) {
-                val color = when (phase) {
-                    TaskSession.Phase.BLOCKED, TaskSession.Phase.ERROR ->
-                        MaterialTheme.colorScheme.error
-                    TaskSession.Phase.DONE -> Color(0xFF2E7D32)
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                val color = if (phase == TaskSession.Phase.BLOCKED || phase == TaskSession.Phase.ERROR) {
+                    MaterialTheme.colorScheme.error
+                } else if (phase == TaskSession.Phase.DONE) {
+                    Color(0xFF2E7D32)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 StatusText(statusLine, color)
             }
@@ -416,10 +419,14 @@ private fun DiffBlock(path: String, kind: String, newContent: String, store: Saf
 
 @Composable
 private fun VerdictBadge(verdict: Verdict) {
-    val (label, color) = when (verdict) {
-        Verdict.AUTO -> "AUTO" to Color(0xFF2E7D32)
-        Verdict.APPROVE -> "APPROVE" to Color(0xFFE65100)
-        Verdict.BLOCK -> "BLOCK" to Color(0xFFB3261E)
+    val (label, color) = if (verdict == Verdict.AUTO) {
+        "AUTO" to Color(0xFF2E7D32)
+    } else if (verdict == Verdict.APPROVE) {
+        "APPROVE" to Color(0xFFE65100)
+    } else if (verdict == Verdict.BLOCK) {
+        "BLOCK" to Color(0xFFB3261E)
+    } else {
+        "UNKNOWN" to Color(0xFF757575)
     }
     Surface(color = color.copy(alpha = 0.15f)) {
         Text(

@@ -596,14 +596,11 @@ fun CanvasViewport(
             val x = ev.x.coerceIn(0f, 300f)
             val y = ev.y.coerceIn(0f, 300f)
 
-            when (ev.action) {
-                MotionEvent.ACTION_DOWN -> {
+            if (ev.action == MotionEvent.ACTION_DOWN) {
                     points.add(x to y)
-                }
-                MotionEvent.ACTION_MOVE -> {
+                } else if (ev.action == MotionEvent.ACTION_MOVE) {
                     points.add(x to y)
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                } else if (ev.action == MotionEvent.ACTION_UP || ev.action == MotionEvent.ACTION_CANCEL) {
                     if (points.isNotEmpty()) {
                         // Render the painted path
                         // Note: actual rendering would use a Picture or GL surface
@@ -611,7 +608,6 @@ fun CanvasViewport(
                     }
                     points.clear()
                 }
-            }
             true
         }
     ) {
@@ -727,11 +723,13 @@ private fun DiagnosticsPanel(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = when {
-                sourceName == "none" -> "LSP: off — no diagnostics source configured"
-                diagnostics.isEmpty() -> "LSP: $sourceName — no problems"
-                else -> "LSP: $sourceName — ${diagnostics.size} problem(s)"
-            },
+            text = if (sourceName == "none") {
+            "LSP: off — no diagnostics source configured"
+        } else if (diagnostics.isEmpty()) {
+            "LSP: $sourceName — no problems"
+        } else {
+            "LSP: $sourceName — ${diagnostics.size} problem(s)"
+        },
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f)
         )
@@ -742,14 +740,22 @@ private fun DiagnosticsPanel(
 }
 
 private fun tokenColor(kind: SyntaxHighlighter.TokenKind, scheme: ColorScheme) =
-    when (kind) {
-        SyntaxHighlighter.TokenKind.COMMENT -> scheme.onSurface.copy(alpha = 0.55f)
-        SyntaxHighlighter.TokenKind.STRING -> scheme.tertiary
-        SyntaxHighlighter.TokenKind.KEYWORD -> scheme.primary
-        SyntaxHighlighter.TokenKind.NUMBER -> scheme.secondary
-        SyntaxHighlighter.TokenKind.FUNCTION -> scheme.secondary
-        SyntaxHighlighter.TokenKind.ANNOTATION -> scheme.tertiary
-        SyntaxHighlighter.TokenKind.TAG -> scheme.primary
+    val color = if (kind == SyntaxHighlighter.TokenKind.COMMENT) {
+        scheme.onSurface.copy(alpha = 0.55f)
+    } else if (kind == SyntaxHighlighter.TokenKind.STRING) {
+        scheme.tertiary
+    } else if (kind == SyntaxHighlighter.TokenKind.KEYWORD) {
+        scheme.primary
+    } else if (kind == SyntaxHighlighter.TokenKind.NUMBER) {
+        scheme.secondary
+    } else if (kind == SyntaxHighlighter.TokenKind.FUNCTION) {
+        scheme.secondary
+    } else if (kind == SyntaxHighlighter.TokenKind.ANNOTATION) {
+        scheme.tertiary
+    } else if (kind == SyntaxHighlighter.TokenKind.TAG) {
+        scheme.primary
+    } else {
+        scheme.onSurface
     }
 
 /** Phase 9: Canvas painting modes. */

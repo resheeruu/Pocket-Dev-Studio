@@ -500,11 +500,13 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun StatusRow(s: GitFileStatus) {
-    val color = when (s.state) {
-        "conflict" -> MaterialTheme.colorScheme.error
-        "staged" -> Color(0xFF2E7D32)
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val color = if (s.state == "conflict") {
+                    MaterialTheme.colorScheme.error
+                } else if (s.state == "staged") {
+                    Color(0xFF2E7D32)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
     Row(modifier = Modifier.padding(top = 4.dp)) {
         Text(
             s.state.uppercase(),
