@@ -140,10 +140,12 @@ fun WorkstationStudioScreen(
     androidx.compose.material3.Scaffold(
         topBar = androidx.compose.material3.TopAppBar(
             title = {
-                val title = when (screenSize) {
-                    AffordableSizeClass.Expanded -> "Workstation Mode"
-                    AffordableSizeClass.Compact -> "Mobile Mode"
-                    else -> "Adaptive Mode"
+                val title = if (screenSize == AffordableSizeClass.Expanded) {
+                    "Workstation Mode"
+                } else if (screenSize == AffordableSizeClass.Compact) {
+                    "Mobile Mode"
+                } else {
+                    "Adaptive Mode"
                 }
                 Text(title, style = MaterialTheme.typography.titleLarge)
             },
