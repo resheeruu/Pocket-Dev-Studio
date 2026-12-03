@@ -57,13 +57,13 @@ fun WorkstationStudioScreen(
 
     // Modifier for adaptive layout
     val adaptiveModifier: Modifier
-        get() = when (screenSize) {
-            AffordableSizeClass.Expanded -> Modifier.fillMaxSize()
-            AffordableSizeClass.Compact -> Modifier
-                .fillMaxWidth()
-                .height(400.dp)
-            else -> Modifier.fillMaxSize()
-        }
+        get() = if (screenSize == AffordableSizeClass.Expanded) {
+        Modifier.fillMaxSize()
+    } else if (screenSize == AffordableSizeClass.Compact) {
+        Modifier.fillMaxWidth().height(400.dp)
+    } else {
+        Modifier.fillMaxSize()
+    }
 
     // Keyboard shortcut registry
     val shortcutRegistry = rememberMapOf(
