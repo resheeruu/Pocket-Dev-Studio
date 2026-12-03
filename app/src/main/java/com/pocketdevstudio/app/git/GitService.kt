@@ -75,7 +75,7 @@ object GitService {
             // Unborn HEAD (no commits yet): nothing staged against it.
             return@withRepo ""
         }
-        val text = out.toString(Charsets.UTF_8)
+        val text = String(out.toByteArray(), Charsets.UTF_8)
         if (text.length <= MAX_DIFF_CHARS) text
         else text.take(MAX_DIFF_CHARS) + "\n… (diff truncated)"
     }
