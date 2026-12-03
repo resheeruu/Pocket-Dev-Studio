@@ -4,19 +4,14 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.ResetCommand.ResetType
-import org.eclipse.jgit.diff.DiffEntry
-import org.eclipse.jgit.diff.DiffFormatter
-import org.eclipse.jgit.dircache.DirCacheIterator
 import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder
-import org.eclipse.jgit.treewalk.AbstractTreeIterator
-import org.eclipse.jgit.treewalk.CanonicalTreeParser
-import org.eclipse.jgit.treewalk.FileTreeIterator
 import org.eclipse.jgit.transport.PushResult
 import org.eclipse.jgit.transport.RemoteConfig
 import org.eclipse.jgit.transport.URIish
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider
+import org.eclipse.jgit.api.errors.NoHeadException
 import org.eclipse.jgit.api.errors.TransportException
 
 data class GitFileStatus(val path: String, val state: String)
@@ -61,40 +56,28 @@ object GitService {
         val s = git.status().call()
         val result = mutableListOf<GitFileStatus>()
         s.untracked.forEach { result += GitFileStatus(it, "untracked") }
-        diffEntries(git, cached = true).forEach { result += GitFileStatus(it.newPath, "staged") }
-        diffEntries(git, cached = false).forEach { result += GitFileStatus(it.newPath, "modified") }
+        s.added.forEach { result += GitFileStatus(it, "staged") }
+        s.changed.forEach { result += GitFileStatus(it, "staged") }
+        s.modified.forEach { result += GitFileStatus(it, "modified") }
         s.removed.forEach { result += GitFileStatus(it, "deleted") }
         s.missing.forEach { result += GitFileStatus(it, "missing") }
         s.conflicting.forEach { result += GitFileStatus(it, "conflict") }
         result
     }
 
-    /** Unified diff: HEAD vs worktree, or HEAD vs index when [cached]. */
+    /** Unified diff: index vs worktree, or HEAD vs index when [cached]. */
     fun diff(root: File, cached: Boolean = false): String = withRepo(root) { git ->
-        val entries = diffEntries(git, cached)
-        if (entries.isEmpty()) return@withRepo ""
         val out = ByteArrayOutputStream()
-        DiffFormatter(out).use { formatter ->
-            formatter.setRepository(git.repository)
-            formatter.setContext(3)
-            entries.forEach { formatter.format(it) }
+        try {
+            val cmd = if (cached) git.diff().setCached(true) else git.diff()
+            cmd.setOutputStream(out).setContextLines(3).call()
+        } catch (e: NoHeadException) {
+            // Unborn HEAD (no commits yet): nothing staged against it.
+            return@withRepo ""
         }
         val text = out.toString(Charsets.UTF_8)
         if (text.length <= MAX_DIFF_CHARS) text
         else text.take(MAX_DIFF_CHARS) + "\n… (diff truncated)"
-    }
-
-    private fun diffEntries(git: Git, cached: Boolean): List<DiffEntry> {
-        val headTree = git.repository.resolve("HEAD^{tree}") ?: return emptyList()
-        val parser = CanonicalTreeParser()
-        parser.reset(git.repository.newObjectReader(), headTree)
-        val oldTree: AbstractTreeIterator = parser
-        val newTree: AbstractTreeIterator = if (cached) {
-            DirCacheIterator(git.repository.readDirCache())
-        } else {
-            FileTreeIterator(git.repository)
-        }
-        return git.diff().setOldTree(oldTree).setNewTree(newTree).call()
     }
 
     fun log(root: File, limit: Int = 50): List<GitLogEntry> = withRepo(root) { git ->
