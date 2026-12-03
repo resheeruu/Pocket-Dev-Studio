@@ -85,6 +85,9 @@ class UndoStackTest {
         stack.record("c", 1_100)
         stack.record("cd", 1_150) // coalesces with "c"
         assertEquals("c", stack.undo("cd2"))
-        assertEquals("b", stack.undo("c"))
+        // "b" was popped by the undo at line 82 and its redo branch was
+        // destroyed by record("c") — test 5 pins that clear. Snapshot
+        // semantics make the step before "c" the "a" record.
+        assertEquals("a", stack.undo("c"))
     }
 }

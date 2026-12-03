@@ -49,7 +49,14 @@ object SyntaxHighlighter {
     /** The single named group that matched, mapped to a kind. */
     private fun kindOf(match: MatchResult): TokenKind? {
         for ((name, kind) in GROUP_KINDS) {
-            if (match.groups[name] != null) return kind
+            // Java Matcher.group(name) throws IAE when the pattern lacks the
+            // group (css has no "keyword"); a missing group can't have matched.
+            val group = try {
+                match.groups[name]
+            } catch (e: IllegalArgumentException) {
+                continue
+            }
+            if (group != null) return kind
         }
         return null
     }

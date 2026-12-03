@@ -14,14 +14,17 @@ class UndoStack(
 ) {
     private val past = ArrayDeque<String>()
     private val future = ArrayDeque<String>()
-    private var lastRecordAt = Long.MIN_VALUE
+    // Null = no open burst. Long.MIN_VALUE sentinel overflowed the
+    // nowMs - lastRecordAt subtraction and silently skipped every record.
+    private var lastRecordAt: Long? = null
 
     val canUndo: Boolean get() = past.isNotEmpty()
     val canRedo: Boolean get() = future.isNotEmpty()
 
     /** Stores [text] as an undo point (the state BEFORE the next edit). */
     fun record(text: String, nowMs: Long) {
-        if (past.isNotEmpty() && nowMs - lastRecordAt < coalesceMs) return
+        val last = lastRecordAt
+        if (past.isNotEmpty() && last != null && nowMs - last < coalesceMs) return
         past.addLast(text)
         if (past.size > limit) past.removeFirst()
         future.clear()
@@ -32,7 +35,7 @@ class UndoStack(
     fun undo(current: String): String? {
         val previous = past.removeLastOrNull() ?: return null
         future.addLast(current)
-        lastRecordAt = Long.MIN_VALUE // next edit starts a new burst
+        lastRecordAt = null // next edit starts a new burst
         return previous
     }
 
@@ -40,13 +43,13 @@ class UndoStack(
     fun redo(current: String): String? {
         val next = future.removeLastOrNull() ?: return null
         past.addLast(current)
-        lastRecordAt = Long.MIN_VALUE
+        lastRecordAt = null
         return next
     }
 
     fun clear() {
         past.clear()
         future.clear()
-        lastRecordAt = Long.MIN_VALUE
+        lastRecordAt = null
     }
 }

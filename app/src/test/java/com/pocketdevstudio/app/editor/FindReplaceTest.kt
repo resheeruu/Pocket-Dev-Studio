@@ -60,7 +60,7 @@ class FindReplaceTest {
     fun `replace all changes every match`() {
         val text = "a-a-a"
         val matches = FindReplace.findAll(text, "-", matchCase = true)
-        assertEquals("a+b+a", FindReplace.replaceAll(text, matches, "+"))
+        assertEquals("a+a+a", FindReplace.replaceAll(text, matches, "+"))
     }
 
     @Test
@@ -71,9 +71,9 @@ class FindReplaceTest {
 
     @Test
     fun `offsets account for surrogate pairs`() {
-        // Emoji are 2 UTF-16 units; the match after them must start at 4.
+        // Emoji are 2 UTF-16 units + 1 space; "val" starts at index 3.
         val text = "\uD83D\uDE00 val"
         val matches = FindReplace.findAll(text, "val", matchCase = true)
-        assertEquals(4, matches[0].first)
+        assertEquals(3, matches[0].first)
     }
 }
