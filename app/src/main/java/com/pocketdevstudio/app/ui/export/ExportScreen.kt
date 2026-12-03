@@ -209,7 +209,7 @@ fun ExportScreen(
     }
 }
 
-export enum class ExportFormat {
+enum class ExportFormat {
     JSON,
     Preview,
     Bundle

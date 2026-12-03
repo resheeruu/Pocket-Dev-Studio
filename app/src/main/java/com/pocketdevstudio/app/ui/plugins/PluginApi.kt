@@ -53,14 +53,15 @@ data class PluginManifest(
     val requiredApiVersion: String = "1.0",
     val defaultEnabled: Boolean = false,
     val system: Boolean = false,
-    val files: List<PluginManifest.File> = emptyList()
+    val files: List<PluginFile> = emptyList()
+)
 
-    data class File(
-        val path: String,
-        val readOnly: Boolean = true,
-        val required: Boolean = true
-    )
-}
+/** Plugin file metadata. */
+data class PluginFile(
+    val path: String,
+    val readOnly: Boolean = true,
+    val required: Boolean = true
+)
 
 /** Plugin state manager. */
 class PluginManager {
