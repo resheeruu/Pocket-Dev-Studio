@@ -19,7 +19,6 @@ import com.pocketdevstudio.app.ui.git.GitCenterScreen
 import com.pocketdevstudio.app.ui.runtime.RunCommandScreen
 import com.pocketdevstudio.app.ui.screens.DashboardScreen
 import com.pocketdevstudio.app.ui.screens.SettingsScreen
-import com.pocketdevstudio.app.ui.studio.CodeStudioScreen
 import com.pocketdevstudio.app.ui.terminal.TerminalStudioScreen
 import kotlinx.coroutines.flow.first
 
