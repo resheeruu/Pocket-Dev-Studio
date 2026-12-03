@@ -5,9 +5,9 @@ One interface, many integrated tools, one controlled local workspace, and
 an AI team that never takes consequential actions without your approval.
 
 - **Plan:** `Xykel_Terminal_Master_Roadmap.md` (master roadmap, 14 gated phases)
-- **Status:** Phase 1 scaffold — minimal native app, navigation, settings, Room, unit tests, CI
+- **Status:** Phase 2 — workspace folder pick (SAF), browse/edit screens, atomic writes, path validation, change tracking, backups
 - **Target device:** POCO X7 Pro 5G / Android
-- **Stack:** Kotlin, Jetpack Compose (Material 3), Room, Gradle — see `docs/adr/`
+- **Stack:** Kotlin, Jetpack Compose (Material 3), Room, SAF, Gradle — see `docs/adr/`
 
 ## Build
 
@@ -32,14 +32,15 @@ gradle build
 gradle test
 ```
 
-Unit tests cover the project repository and dashboard state. Phase gates
-require additional tests per roadmap section 10.
+Unit tests cover the project repository, dashboard state, path
+validation, local file store atomicity/backups, and change tracking.
+Phase gates require additional tests per roadmap section 10.
 
 ## Repository layout
 
 ```
 app/                     Android application module
-  src/main/java/...      Kotlin sources (data, ui, navigation)
+  src/main/java/...      Kotlin sources (data, ui, navigation, workspace)
   src/test/java/...      JVM unit tests
 docs/adr/                Architecture decision records
 .github/workflows/       CI pipeline

@@ -1,14 +1,22 @@
 package com.pocketdevstudio.app.ui.screens
 
+import android.content.Intent
+import android.provider.DocumentsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,12 +37,30 @@ import com.pocketdevstudio.app.ui.dashboard.DashboardViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DashboardScreen(onOpenSettings: () -> Unit) {
-    val app = LocalContext.current.applicationContext as PocketApp
+fun DashboardScreen(onOpenSettings: () -> Unit, onOpenProject: (Long) -> Unit) {
+    val context = LocalContext.current
+    val app = context.applicationContext as PocketApp
     val viewModel: DashboardViewModel = viewModel(
         factory = DashboardViewModel.factory(app.projectRepository)
     )
     val projects by viewModel.projects.collectAsState()
+
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        }
+        val name = runCatching {
+            val treeId = DocumentsContract.getTreeDocumentId(uri)
+            treeId.substringAfterLast(':').ifEmpty { treeId }
+        }.getOrDefault("Workspace")
+        viewModel.addProject(name, uri.toString())
+    }
 
     Scaffold(
         topBar = {
@@ -46,6 +72,11 @@ fun DashboardScreen(onOpenSettings: () -> Unit) {
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { folderPicker.launch(null) }) {
+                Icon(Icons.Filled.Add, contentDescription = "Add workspace folder")
+            }
         }
     ) { padding ->
         if (projects.isEmpty()) {
@@ -56,7 +87,7 @@ fun DashboardScreen(onOpenSettings: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No projects yet.\nWorkspace and project creation arrive in Phase 2.",
+                    text = "No projects yet.\nTap + to pick a workspace folder.",
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center
                 )
@@ -68,7 +99,12 @@ fun DashboardScreen(onOpenSettings: () -> Unit) {
                     .padding(padding)
             ) {
                 items(projects, key = { it.id }) { project ->
-                    Card(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .clickable { onOpenProject(project.id) }
+                    ) {
                         Text(
                             text = project.name,
                             modifier = Modifier.padding(16.dp),
