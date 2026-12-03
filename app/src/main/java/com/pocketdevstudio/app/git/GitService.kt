@@ -61,8 +61,8 @@ object GitService {
         val s = git.status().call()
         val result = mutableListOf<GitFileStatus>()
         s.untracked.forEach { result += GitFileStatus(it, "untracked") }
-        diffEntries(git, cached = true).forEach { result += GitFileStatus(it.path, "staged") }
-        diffEntries(git, cached = false).forEach { result += GitFileStatus(it.path, "modified") }
+        diffEntries(git, cached = true).forEach { result += GitFileStatus(it.newPath, "staged") }
+        diffEntries(git, cached = false).forEach { result += GitFileStatus(it.newPath, "modified") }
         s.removed.forEach { result += GitFileStatus(it, "deleted") }
         s.missing.forEach { result += GitFileStatus(it, "missing") }
         s.conflicting.forEach { result += GitFileStatus(it, "conflict") }
