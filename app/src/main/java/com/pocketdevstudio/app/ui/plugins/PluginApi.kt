@@ -36,9 +36,9 @@ data class PluginCapabilities(
 interface PluginContext {
     val pluginId: String
     val appWorkspace: String
-    val requestApproval(tier: Int, command: String, args: Map<String, String>): Boolean
-    val warn(resource: String, message: String)
-    val log(level: String, message: String, data: Map<String, Any?>?)
+    fun requestApproval(tier: Int, command: String, args: Map<String, String>): Boolean
+    fun warn(resource: String, message: String)
+    fun log(level: String, message: String, data: Map<String, Any?>?)
 }
 
 /** Plugin metadata read from manifest. */
