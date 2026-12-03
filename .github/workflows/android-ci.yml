@@ -13,6 +13,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Clear Kotlin/KSP cache
+        run: |
+          rm -rf ~/.gradle/caches/kotlin-compile
+          rm -rf ~/.gradle/caches/build-cache
+          rm -rf ~/.gradle/modules-2
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
