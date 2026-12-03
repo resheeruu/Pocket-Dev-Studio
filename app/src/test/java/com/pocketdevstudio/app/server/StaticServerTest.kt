@@ -53,15 +53,16 @@ class StaticServerTest {
 
     private fun tcpGet(port: Int, request: String): String {
         val socket = Socket()
-        socket.connect(
-            InetSocketAddress.createSocketAddress(InetAddress.getByName("127.0.0.1"), port)
-        )
+        socket.connect(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port))
         socket.getOutputStream().write(request.toByteArray(Charsets.ISO_8859_1))
         socket.getOutputStream().flush()
         val sb = StringBuilder()
         socket.getInputStream().bufferedReader(Charsets.ISO_8859_1).use { reader ->
-            var b: Int
-            while ((b = reader.read()) != -1) sb.append(b.toChar())
+            while (true) {
+                val b = reader.read()
+                if (b == -1) break
+                sb.append(b.toChar())
+            }
         }
         return sb.toString()
     }
