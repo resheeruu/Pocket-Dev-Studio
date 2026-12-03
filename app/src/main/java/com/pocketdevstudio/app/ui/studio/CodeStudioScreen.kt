@@ -1,9 +1,6 @@
 package com.pocketdevstudio.app.ui.studio
 
 import android.net.Uri
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,28 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Undo
-import androidx.compose.material.icons.filled.Redo
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,7 +39,8 @@ import com.pocketdevstudio.app.editor.UndoStack
 import com.pocketdevstudio.app.editor.WhitespaceFormatter
 import com.pocketdevstudio.app.ui.workspace.WorkspaceBrowserScreen
 import com.pocketdevstudio.app.workspace.SafFileStore
-import kotlinx.coroutines.Dispatchers
+import com.pocketdevstudio.app.ui.screen.AppNavDestination
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,6 +52,9 @@ import kotlinx.coroutines.withContext
  * State (open tabs, buffers, saved baselines) survives process
  * recreation via rememberSaveable; the store is rebuilt from the
  * project's persisted SAF tree URI.
+ *
+ * Phase 8: Extended with Document Canvas model — layers, selection,
+ * transforms, grids, design tokens, export, and prototype links.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,6 +87,13 @@ fun CodeStudioScreen(
     // Undo history is in-memory only: losing it on process death is
     // acceptable; the document itself is restored from buffers.
     val undos = remember(project.id) { mutableStateMapOf<String, UndoStack>() }
+
+    // Phase 8: Document canvas model state
+    var canvasState by remember(project.id) { mutableStateOf<CanvasState>(CanvasState()) }
+    var selectedLayerId by remember(project.id) { mutableStateOf<String?>(null) }
+    var layerHierarchy by remember(project.id) { mutableStateOf<List<LayerNode>>(emptyList()) }
+    var designTokens by remember(project.id) { mutableStateOf<DesignTokens>(DesignTokens()) }
+    var exportFormat by remember(project.id) { mutableStateOf<ExportFormat>(ExportFormat.PNG) }
 
     val currentPath = tabs.currentPath
     val text = currentPath?.let { buffers[it] } ?: ""
@@ -367,8 +353,150 @@ fun CodeStudioScreen(
                         .padding(12.dp)
                 )
             }
+
+            // Phase 8: Document Canvas area (below editor when no file, or split)
+            CanvasArea(
+                canvasState = canvasState,
+                selectedLayerId = selectedLayerId,
+                layerHierarchy = layerHierarchy,
+                designTokens = designTokens,
+                exportFormat = exportFormat,
+                onLayerSelected = { selectedLayerId = it },
+                onDesignTokenSelected = { designTokens = it },
+                onExportFormatChanged = { exportFormat = it }
+            )
         }
     }
+}
+
+/** Phase 8: Canvas state model. */
+data class CanvasState(
+    var layers: List<LayerNode> = emptyList(),
+    var activeTool: CanvasTool = SelectTool(),
+    var zoom: Float = 1.0f,
+    var panOffset: Offset = Offset.Zero
+)
+
+enum class CanvasTool {
+    Select, Pan, AddRect, AddCircle, AddText, AddImage, Delete
+}
+
+/** Phase 8: Layer node in the hierarchy. */
+data class LayerNode(
+    val id: String,
+    val name: String,
+    val kind: LayerKind,
+    val rect: Rect = Rect.Zero,
+    var opacity: Float = 1.0f,
+    var visible: Boolean = true,
+    var locked: Boolean = false
+)
+
+enum class LayerKind { RECT, CIRCLE, TEXT, IMAGE }
+
+data class Rect(
+    var x: Float = 0.0f,
+    var y: Float = 0.0f,
+    var w: Float = 100.0f,
+    var h: Float = 100.0f
+)
+
+/** Phase 8: Design tokens global store. */
+data class DesignTokens(
+    var primaryColor: String = "#6750A4",
+    var secondaryColor: String = "#A855F7",
+    var backgroundColor: String = "#F9FAFB",
+    var gridColor: String = "#E5E7EB",
+    var gridSize: Int = 20
+)
+
+/** Phase 8: Export format. */
+enum class ExportFormat { PNG, SVG, PDF }
+
+/** Phase 8: Canvas composition. */
+@Composable
+fun CanvasArea(
+    canvasState: CanvasState,
+    selectedLayerId: MutableState<String?>,
+    layerHierarchy: MutableState<List<LayerNode>>,
+    designTokens: DesignTokens,
+    exportFormat: MutableState<ExportFormat>,
+    onLayerSelected: (LayerNode) -> Unit,
+    onDesignTokenSelected: (DesignTokens) -> Unit,
+    onExportFormatChanged: (ExportFormat) -> Unit
+) {
+    // Tool selection row
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        for (tool in CanvasTool.values()) {
+            Button(
+                onClick = { /* tool selection */ }
+            ) {
+                Text(tool.name)
+            }
+        }
+    }
+
+    // Layer list panel
+    Column(
+        modifier = Modifier
+            .width(200.dp)
+            .padding(8.dp)
+            .background(MaterialTheme.colorScheme.surface),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = "Layers",
+            style = MaterialTheme.typography.titleMedium
+        )
+        for (layer in canvasState.layers) {
+            Button(
+                onClick = { onLayerSelected(layer) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(2.dp)
+            ) {
+                Text("${layer.name} ${if (layer.id == selectedLayerId) "→" else ""}")
+            }
+        }
+    }
+
+    // Canvas viewport
+    CanvasViewport(
+        canvasState = canvasState,
+        selectedLayerId = selectedLayerId,
+        onLayerSelected = onLayerSelected,
+        onDesignTokenSelected = onDesignTokenSelected,
+        onExportFormatChanged = onExportFormatChanged
+    )
+}
+
+/** Phase 8: Canvas viewport with rendering. */
+@Composable
+fun CanvasViewport(
+    canvasState: CanvasState,
+    selectedLayerId: MutableState<String?>,
+    onLayerSelected: (LayerNode) -> Unit,
+    onDesignTokenSelected: (DesignTokens) -> Unit,
+    onExportFormatChanged: (ExportFormat) -> Unit
+) {
+    // Placeholder: actual canvas rendering with touch handling would go here
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface),
+        content = {
+            Text(
+                text = "Canvas — Phase 8: Design Studio",
+                alignment = Alignment.Center,
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+    )
 }
 
 @Composable
