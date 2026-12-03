@@ -3,13 +3,14 @@ package com.pocketdevstudio.app.git
 import java.io.ByteArrayOutputStream
 import java.io.File
 import org.eclipse.jgit.api.Git
-import org.eclipse.jgit.api.ResetCommand.ResetMode
+import org.eclipse.jgit.api.ResetCommand.ResetType
 import org.eclipse.jgit.diff.DiffFormatter
 import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.Repository
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder
 import org.eclipse.jgit.transport.PushResult
 import org.eclipse.jgit.transport.RemoteConfig
+import org.eclipse.jgit.transport.URIish
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider
 import org.eclipse.jgit.api.errors.TransportException
 
@@ -123,7 +124,7 @@ object GitService {
         withRepo(root) { git ->
             // Nothing to unstage before the first commit.
             if (git.repository.resolve("HEAD") != null) {
-                git.reset().setMode(ResetMode.MIXED).call()
+                git.reset().setMode(ResetType.MIXED).call()
             }
         }
     }
@@ -144,7 +145,7 @@ object GitService {
 
     fun remotes(root: File): List<GitRemoteInfo> = withRepo(root) { git ->
         git.remoteList().call().map { r: RemoteConfig ->
-            GitRemoteInfo(r.name, r.uris.map { it.toString() })
+            GitRemoteInfo(r.name, r.getURIs().map { it.toString() })
         }
     }
 
@@ -152,9 +153,9 @@ object GitService {
         require(name.isNotBlank() && url.isNotBlank()) { "Remote name/URL is blank" }
         withRepo(root) { git ->
             if (git.remoteList().call().any { it.name == name }) {
-                git.remoteRemove(name)
+                git.remoteRemove().setRemoteName(name).call()
             }
-            git.remoteAddURI().setName(name).setURI(url).call()
+            git.remoteAdd().setName(name).setUri(URIish(url)).call()
         }
     }
 

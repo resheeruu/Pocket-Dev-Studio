@@ -14,8 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.GitBranch
 import androidx.compose.material.icons.filled.Http
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Terminal
@@ -141,7 +141,7 @@ fun DashboardScreen(
                             )
                             IconButton(onClick = { onOpenGit(project.id) }) {
                                 Icon(
-                                    Icons.Filled.GitBranch,
+                                    Icons.Filled.History,
                                     contentDescription = "Git"
                                 )
                             }
