@@ -23,10 +23,11 @@ import androidx.compose.ui.configuration.Configuration
 import androidx.compose.ui.configuration.LocalConfiguration
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.viewinterop.ViewContainer
+import androidx.compose.ui.viewinterop.ProvideWindow
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.compose.localViewOf
 import com.pocketdevstudio.app.data.ProjectEntity
 import com.pocketdevstudio.app.ui.screen.AppNavDestination
-import kotlin.run.withContext
 
 /** Phase 13: Workstation and external devices — initial implementation.
  *  Provides adaptive window size classes, resizable panels,
@@ -58,12 +59,12 @@ fun WorkstationStudioScreen(
     // Modifier for adaptive layout
     val adaptiveModifier: Modifier
         get() = if (screenSize == AffordableSizeClass.Expanded) {
-        Modifier.fillMaxSize()
-    } else if (screenSize == AffordableSizeClass.Compact) {
-        Modifier.fillMaxWidth().height(400.dp)
-    } else {
-        Modifier.fillMaxSize()
-    }
+            Modifier.fillMaxSize()
+        } else if (screenSize == AffordableSizeClass.Compact) {
+            Modifier.fillMaxWidth().height(400.dp)
+        } else {
+            Modifier.fillMaxSize()
+        }
 
     // Keyboard shortcut registry
     val shortcutRegistry = rememberMapOf(
@@ -127,16 +128,6 @@ fun WorkstationStudioScreen(
         }
     }
 
-    if (showBrowser) {
-        androidx.compose.material3.Surface(
-            modifier = Modifier.fillMaxSize(),
-            elevation = 8.dp
-        ) {
-            Text("Workspace Browser")
-        }
-        return
-    }
-
     androidx.compose.material3.Scaffold(
         topBar = androidx.compose.material3.TopAppBar(
             title = {
@@ -188,11 +179,11 @@ fun WorkstationStudioScreen(
                     )
 
                     // Divider
-                   Divider(
+                    Divider(
                         modifier = Modifier
                             .weight(0f)
                             .width(8.dp)
-                            .background(MaterialTheme.colorScheme.onSurface),
+                            .background(MaterialTheme.colorScheme.onSurface)
                     )
 
                     // Right panel
