@@ -165,7 +165,7 @@ object TerminalStudioManager {
 
         override fun onTerminalCursorStateChange(state: Boolean) = Unit
 
-        override fun getTerminalCursorStyle(): Integer? = null
+        override fun getTerminalCursorStyle(): Int? = null
 
         override fun logError(tag: String, message: String) { Log.e(tag, message) }
         override fun logWarn(tag: String, message: String) { Log.w(tag, message) }

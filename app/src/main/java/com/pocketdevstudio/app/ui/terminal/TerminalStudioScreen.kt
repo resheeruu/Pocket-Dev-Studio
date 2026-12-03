@@ -248,8 +248,8 @@ fun TerminalStudioScreen(onBack: () -> Unit) {
                 onToggleAlt = TerminalStudioManager::toggleAlt,
                 onPaste = { pressKey { currentSession?.let { TerminalStudioManager.pasteTo(it) } } },
                 onCopy = {
-                    val view = primaryView ?: return@onCopy
-                    if (view.isSelectingText) {
+                    val view = primaryView
+                    if (view != null && view.isSelectingText) {
                         TerminalStudioManager.copyText(view.selectedText ?: "")
                     }
                 }
