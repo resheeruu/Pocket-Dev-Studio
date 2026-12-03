@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoFixHigh
@@ -349,10 +349,12 @@ fun CodeStudioScreen(
                 )
             } else {
                 BasicTextField(
-                    value = annotated,
-                    onValueChange = { edit(it.text) },
-                    visualTransformation = { transformed ->
-                        TransformedText(transformed, OffsetMapping.Identity)
+                    value = text,
+                    onValueChange = { edit(it) },
+                    visualTransformation = {
+                        // Identity offsets: highlighted copy has identical
+                        // content, so caret/selection map 1:1.
+                        TransformedText(annotated, OffsetMapping.Identity)
                     },
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = FontFamily.Monospace,
