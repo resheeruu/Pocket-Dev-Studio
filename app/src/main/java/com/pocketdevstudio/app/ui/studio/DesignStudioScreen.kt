@@ -50,11 +50,9 @@ import androidx.compose.layout.size.height
 import androidx.compose.runtime.disposableEffect
 import androidx.compose.runtime.environmentEffect
 import androidx.compose.runtime.recompose
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.requestFocus
 import androidx.compose.ui.focus.focusObserver
 import androidx.compose.ui.focus.isFocused
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.isPeekMode
 import androidx.compose.ui.semantics.semantics
@@ -466,4 +464,170 @@ fun DesignCanvas(
         modifier = Modifier
             .fillMaxWidth()
             .padding(4.dp),
-        horizontalArrangement = Arrangement.spa
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        for (tool in CanvasTool.values()) {
+            Button(
+                onClick = { /* tool selection */ }
+            ) {
+                Text(tool.name)
+            }
+        }
+    }
+
+    // Layer list panel
+    Column(
+        modifier = Modifier
+            .width(200.dp)
+            .padding(8.dp)
+            .background(MaterialTheme.colorScheme.surface),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = "Layers",
+            style = MaterialTheme.typography.titleMedium
+        )
+        for (layer in canvasState.layers) {
+            Button(
+                onClick = { onLayerSelected(layer) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(2.dp)
+            ) {
+                Text("${layer.name} ${if (layer.id == selectedLayerId) "→" else ""}")
+            }
+        }
+    }
+
+    // Canvas viewport
+    CanvasViewport(
+        canvasState = canvasState,
+        selectedLayerId = selectedLayerId,
+        onLayerSelected = onLayerSelected,
+        onDesignTokenSelected = onDesignTokenSelected,
+        onExportFormatChanged = onExportFormatChanged
+    )
+}
+
+/** Phase 8: Canvas viewport with rendering. */
+@Composable
+fun CanvasViewport(
+    canvasState: CanvasState,
+    selectedLayerId: MutableState<String?>,
+    onLayerSelected: (LayerNode) -> Unit,
+    onDesignTokenSelected: (DesignTokens) -> Unit,
+    onExportFormatChanged: (ExportFormat) -> Unit
+) {
+    // Placeholder: actual canvas rendering with touch handling would go here
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface),
+        content = {
+            Text(
+                text = "Canvas — Phase 8: Design Studio",
+                alignment = Alignment.Center,
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+    )
+}
+
+/** Phase 8: Find bar. */
+@Composable
+private fun FindBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    replace: String,
+    onReplaceChange: (String) -> Unit,
+    matchCase: Boolean,
+    onMatchCaseChange: (Boolean) -> Unit,
+    matchCount: Int,
+    matchIndex: Int,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onReplaceOne: () -> Unit,
+    onReplaceAll: () -> Unit,
+    onClose: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            label = { Text("Find") },
+            modifier = Modifier.weight(1f)
+        )
+        OutlinedTextField(
+            value = replace,
+            onValueChange = onReplaceChange,
+            singleLine = true,
+            label = { Text("Replace") },
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = if (matchCount == 0) "0/0"
+            else "${(matchIndex % matchCount) + 1}/$matchCount",
+            style = MaterialTheme.typography.labelMedium
+        )
+        TextButton(onClick = { onMatchCaseChange(!matchCase) }) {
+            Text(
+                text = if (matchCase) "Aa*" else "aa",
+                color = if (matchCase) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface
+            )
+        }
+        TextButton(onClick = onPrevious) { Text("↑") }
+        TextButton(onClick = onNext) { Text("↓") }
+        TextButton(onClick = onReplaceOne) { Text("1→") }
+        TextButton(onClick = onReplaceAll) { Text("All") }
+        IconButton(onClick = onClose) {
+            Icon(Icons.Filled.Close, contentDescription = "Close find")
+        }
+    }
+}
+
+/** Phase 8: Diagnostics panel. */
+@Composable
+private fun DiagnosticsPanel(
+    sourceName: String,
+    diagnostics: List<ToolDiagnostics.Diagnostic>,
+    onClose: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = when {
+                sourceName == "none" -> "LSP: off — no diagnostics source configured"
+                diagnostics.isEmpty() -> "LSP: $sourceName — no problems"
+                else -> "LSP: $sourceName — ${diagnostics.size} problem(s)"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onClose) {
+            Icon(Icons.Filled.Close, contentDescription = "Close diagnostics")
+        }
+    }
+}
+
+private fun tokenColor(kind: SyntaxHighlighter.TokenKind, scheme: ColorScheme) =
+    when (kind) {
+        SyntaxHighlighter.TokenKind.COMMENT -> scheme.onSurface.copy(alpha = 0.55f)
+        SyntaxHighlighter.TokenKind.STRING -> scheme.tertiary
+        SyntaxHighlighter.TokenKind.KEYWORD -> scheme.primary
+        SyntaxHighlighter.TokenKind.NUMBER -> scheme.secondary
+        SyntaxHighlighter.TokenKind.FUNCTION -> scheme.secondary
+        SyntaxHighlighter.TokenKind.ANNOTATION -> scheme.tertiary
+        SyntaxHighlighter.TokenKind.TAG -> scheme.primary
+    }
