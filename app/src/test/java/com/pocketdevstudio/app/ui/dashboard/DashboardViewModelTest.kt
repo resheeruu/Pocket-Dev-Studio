@@ -5,8 +5,8 @@ import com.pocketdevstudio.app.data.ProjectEntity
 import com.pocketdevstudio.app.data.ProjectRepository
 import kotlinx.coroutines.Dispatchers as CoroutinesDispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.resetMain
-import kotlinx.coroutines.setMain
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
