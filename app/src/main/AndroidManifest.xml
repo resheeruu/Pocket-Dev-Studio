@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Required to send RUN_COMMAND intents to the Termux app. -->
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
+
+    <!-- Package visibility for Termux (targetSdk >= 30). -->
+    <queries>
+        <package android:name="com.termux" />
+    </queries>
+
     <application
         android:name=".PocketApp"
         android:allowBackup="true"
@@ -18,6 +26,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Receives RUN_COMMAND results through the caller PendingIntent. -->
+        <receiver
+            android:name=".runtime.TermuxResultReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

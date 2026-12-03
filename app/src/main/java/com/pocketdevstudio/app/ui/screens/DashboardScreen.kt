@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -37,7 +38,11 @@ import com.pocketdevstudio.app.ui.dashboard.DashboardViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DashboardScreen(onOpenSettings: () -> Unit, onOpenProject: (Long) -> Unit) {
+fun DashboardScreen(
+    onOpenSettings: () -> Unit,
+    onOpenRun: () -> Unit,
+    onOpenProject: (Long) -> Unit
+) {
     val context = LocalContext.current
     val app = context.applicationContext as PocketApp
     val viewModel: DashboardViewModel = viewModel(
@@ -67,6 +72,9 @@ fun DashboardScreen(onOpenSettings: () -> Unit, onOpenProject: (Long) -> Unit) {
             TopAppBar(
                 title = { Text("Pocket Dev Studio") },
                 actions = {
+                    IconButton(onClick = onOpenRun) {
+                        Icon(Icons.Filled.Terminal, contentDescription = "Run command")
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = "Settings")
                     }
