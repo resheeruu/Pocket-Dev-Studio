@@ -129,6 +129,26 @@ screen:
   30s/command timeout, cooperative cancel. See
   `docs/adr/0007-ai-command-center.md`.
 
+## Git Center (Phase 7)
+
+Dashboard → **history icon** on a project opens the Git Center:
+
+- Workspace git via **JGit** (`org.eclipse.jgit:6.10.0.202406032230-r`,
+  JVM-seam based): status, diff, log, branches, checkout, commit,
+  reset (`ResetType.MIXED`), remotes add/remove, push/pull.
+- **Remote push** requires explicit approval (confirm dialog) with
+  stored credentials (SharedPreferences, never committed, never
+  logged; URLs redacted via `GitSecrets`).
+- **GitHub check**: stored token calls `GET /user` via the shared
+  API client; display uses the `login` field only.
+- **SQLite viewer**: lists database files in workspace, lists
+  tables, previews rows; read path is read-only, write path gated
+  behind UI confirm and `SqlGuard` (single statement, guarded
+  keywords, validated identifiers).
+- **Local server**: loopback static file server for workspace
+  preview with path-traversal rejection.
+- ADR: `docs/adr/0008-git-developer-center.md`.
+
 ## Repository layout
 
 ```
