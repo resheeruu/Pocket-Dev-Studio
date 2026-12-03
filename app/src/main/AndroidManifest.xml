@@ -4,6 +4,9 @@
     <!-- Required to send RUN_COMMAND intents to the Termux app. -->
     <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
 
+    <!-- AI Command Center talks to the configured OpenAI-compatible endpoint. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Package visibility for Termux (targetSdk >= 30). -->
     <queries>
         <package android:name="com.termux" />

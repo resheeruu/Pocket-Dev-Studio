@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pocketdevstudio.app.PocketApp
@@ -43,7 +46,8 @@ fun DashboardScreen(
     onOpenSettings: () -> Unit,
     onOpenRun: () -> Unit,
     onOpenTerminal: () -> Unit,
-    onOpenProject: (Long) -> Unit
+    onOpenProject: (Long) -> Unit,
+    onOpenAi: (Long) -> Unit
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as PocketApp
@@ -118,11 +122,23 @@ fun DashboardScreen(
                             .padding(horizontal = 16.dp, vertical = 6.dp)
                             .clickable { onOpenProject(project.id) }
                     ) {
-                        Text(
-                            text = project.name,
-                            modifier = Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = project.name,
+                                modifier = Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            IconButton(onClick = { onOpenAi(project.id) }) {
+                                Icon(
+                                    Icons.Filled.SmartToy,
+                                    contentDescription = "AI Command Center"
+                                )
+                            }
+                        }
                     }
                 }
             }

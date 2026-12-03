@@ -5,7 +5,7 @@ One interface, many integrated tools, one controlled local workspace, and
 an AI team that never takes consequential actions without your approval.
 
 - **Plan:** `Xykel_Terminal_Master_Roadmap.md` (master roadmap, 14 gated phases)
-- **Status:** Phase 5 — Code Studio: tabbed editor with syntax highlighting, find/replace, autosave, undo/redo, project search, diagnostics seam
+- **Status:** Phase 6 — AI Command Center: supervised agent loop (plan → judge → approve → execute → evidence)
 - **Target device:** POCO X7 Pro 5G / Android
 - **Stack:** Kotlin, Jetpack Compose (Material 3), Room, SAF, Termux RUN_COMMAND, Termux terminal-emulator/terminal-view (Apache-2.0), Gradle — see `docs/adr/`
 
@@ -35,10 +35,13 @@ gradle test
 Unit tests cover the project repository, dashboard state, path
 validation, local file store atomicity/backups, change tracking, the
 Termux executable path policy, the RUN_COMMAND result parser, the
-Terminal Studio tab bookkeeping, and the Code Studio editor engine
+Terminal Studio tab bookkeeping, the Code Studio editor engine
 (syntax spans, find/replace offsets, undo coalescing, tab caps,
-project-search caps, tool-diagnostic parsing, formatting). Phase
-gates require additional tests per roadmap section 10.
+project-search caps, tool-diagnostic parsing, formatting), and the
+Phase 6 AI Command Center (plan wire-format parsing, permission
+judging, session state machine, OpenAI-compatible request/reply
+parsing, diff formatting). Phase gates require additional tests per
+roadmap section 10.
 
 ## Termux setup (required for the Run command screen)
 
@@ -102,6 +105,29 @@ tabbed editor:
   configured (`LSP: off`), but real tool output (gcc/ktlint/eslint
   formats) is parsed by the tested adapter — see
   `docs/adr/0006-editor-engine.md`.
+
+## AI Command Center (Phase 6)
+
+Dashboard → **robot icon** on a project opens the supervised agent
+screen:
+
+- Bring your own **OpenAI-compatible endpoint** (base URL + API key +
+  model, gear icon; stored in SharedPreferences, never committed).
+- Pick an agent **role** (Architect / Developer / Reviewer /
+  Documenter), type a task, tap **Plan**. The model returns a
+  line-based plan: read-only commands, then minimal file changes.
+- Every command and file change is **judged before you see
+  Approve**: AUTO (read-only), APPROVE (consequential), BLOCK
+  (destructive — one BLOCK quarantines the whole plan; no execute
+  button appears).
+- **Approve & run** executes commands in order through Termux
+  RUN_COMMAND (setup above), halting on the first failure, then
+  applies file changes through the same atomic SAF write the editor
+  uses. Each result is shown as **evidence** (exit code + output).
+  Reject discards the plan without running anything.
+- Limits enforced by the session: 8 commands/plan, 200k tokens,
+  30s/command timeout, cooperative cancel. See
+  `docs/adr/0007-ai-command-center.md`.
 
 ## Repository layout
 
