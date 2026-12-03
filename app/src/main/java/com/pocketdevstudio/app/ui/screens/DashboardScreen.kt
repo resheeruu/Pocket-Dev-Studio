@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Card
@@ -41,6 +42,7 @@ import com.pocketdevstudio.app.ui.dashboard.DashboardViewModel
 fun DashboardScreen(
     onOpenSettings: () -> Unit,
     onOpenRun: () -> Unit,
+    onOpenTerminal: () -> Unit,
     onOpenProject: (Long) -> Unit
 ) {
     val context = LocalContext.current
@@ -72,8 +74,11 @@ fun DashboardScreen(
             TopAppBar(
                 title = { Text("Pocket Dev Studio") },
                 actions = {
+                    IconButton(onClick = onOpenTerminal) {
+                        Icon(Icons.Filled.Terminal, contentDescription = "Terminal Studio")
+                    }
                     IconButton(onClick = onOpenRun) {
-                        Icon(Icons.Filled.Terminal, contentDescription = "Run command")
+                        Icon(Icons.Filled.PlayArrow, contentDescription = "Run command")
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = "Settings")

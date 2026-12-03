@@ -54,6 +54,9 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.documentfile)
+    // PTY + terminal rendering (Apache-2.0), see docs/adr/0005
+    implementation(libs.termux.terminal.emulator)
+    implementation(libs.termux.terminal.view)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

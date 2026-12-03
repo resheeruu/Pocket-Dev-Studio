@@ -10,6 +10,7 @@ lifecycle = "2.8.5"
 room = "2.6.1"
 coroutines = "1.8.1"
 junit = "4.13.2"
+termux = "0.118.3"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -29,6 +30,8 @@ androidx-room-compiler = { group = "androidx.room", name = "room-compiler", vers
 androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version = "1.0.1" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+termux-terminal-emulator = { group = "com.github.termux.termux-app", name = "terminal-emulator", version.ref = "termux" }
+termux-terminal-view = { group = "com.github.termux.termux-app", name = "terminal-view", version.ref = "termux" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

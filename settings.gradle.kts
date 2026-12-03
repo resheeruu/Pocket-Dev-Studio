@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Termux terminal-emulator/terminal-view (Apache-2.0), see docs/adr/0005
+        maven { url = uri("https://jitpack.io") }
     }
 }
 

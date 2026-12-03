@@ -14,6 +14,7 @@ import com.pocketdevstudio.app.data.ProjectEntity
 import com.pocketdevstudio.app.ui.runtime.RunCommandScreen
 import com.pocketdevstudio.app.ui.screens.DashboardScreen
 import com.pocketdevstudio.app.ui.screens.SettingsScreen
+import com.pocketdevstudio.app.ui.terminal.TerminalStudioScreen
 import com.pocketdevstudio.app.ui.workspace.EditorScreen
 import com.pocketdevstudio.app.ui.workspace.WorkspaceBrowserScreen
 import kotlinx.coroutines.flow.first
@@ -22,6 +23,7 @@ object Routes {
     const val DASHBOARD = "dashboard"
     const val SETTINGS = "settings"
     const val RUN = "run"
+    const val TERMINAL = "terminal"
     const val BROWSER = "browser/{projectId}"
     const val EDITOR = "editor/{projectId}?path={path}"
 
@@ -38,6 +40,7 @@ fun AppNav() {
             DashboardScreen(
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenRun = { navController.navigate(Routes.RUN) },
+                onOpenTerminal = { navController.navigate(Routes.TERMINAL) },
                 onOpenProject = { id -> navController.navigate(Routes.browser(id)) }
             )
         }
@@ -46,6 +49,9 @@ fun AppNav() {
         }
         composable(Routes.RUN) {
             RunCommandScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.TERMINAL) {
+            TerminalStudioScreen(onBack = { navController.popBackStack() })
         }
         composable(
             route = Routes.BROWSER,
