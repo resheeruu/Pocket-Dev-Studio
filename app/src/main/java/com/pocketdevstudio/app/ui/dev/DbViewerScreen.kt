@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,10 +40,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.pocketdevstudio.app.data.ProjectEntity
-import com.pocketdevstudio.app.db.DbService
-import com.pocketdevstudio.app.db.DbException
-import com.pocketdevstudio.app.db.SqlGuard
-import com.pocketdevstudio.app.db.TableData
 import com.pocketdevstudio.app.git.GitSecrets
 import com.pocketdevstudio.app.git.TreePaths
 import java.io.File
@@ -83,6 +80,7 @@ fun DbViewerScreen(
 
     fun loadTables(path: File) {
         busy = true
+        queryError = null
         scope.launch {
             try {
                 withContext(Dispatchers.IO) { tables = DbService.listTables(path) }
@@ -94,6 +92,11 @@ fun DbViewerScreen(
         }
     }
 
+    fun firstTable(sql: String): String? {
+        val m = Regex("(?is)\\bfrom\\s+([A-Za-z_][A-Za-z0-9_]*)").find(sql)
+        return m?.groupValues?.get(1)
+    }
+
     fun runRead() {
         val path = selected ?: return
         val sql = queryText.ifEmpty { query }
@@ -102,14 +105,12 @@ fun DbViewerScreen(
             queryError = reason
             return
         }
+        val table = firstTable(sql) ?: tables.firstOrNull() ?: return
         busy = true
         queryError = null
         scope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    val data = DbService.preview(path, firstTable(sql) ?: tables.firstOrNull() ?: return@withContext)
-                    preview = data
-                }
+                withContext(Dispatchers.IO) { preview = DbService.preview(path, table) }
             } catch (e: Exception) {
                 queryError = e.message
             } finally {
@@ -138,11 +139,6 @@ fun DbViewerScreen(
                 busy = false
             }
         }
-    }
-
-    fun firstTable(sql: String): String? {
-        val m = Regex("(?is)\\bfrom\\s+([A-Za-z_][A-Za-z0-9_]*)").find(sql)
-        return m?.groupValues?.get(1)
     }
 
     Scaffold(
@@ -180,7 +176,8 @@ fun DbViewerScreen(
                 return@Column
             }
 
-            if (selected == null) {
+            val path = selected
+            if (path == null) {
                 Text("SQLite files in workspace:")
                 dbFiles.forEach { f ->
                     OutlinedButton(
@@ -192,40 +189,31 @@ fun DbViewerScreen(
             }
 
             Text(
-                "File: ${GitSecrets.describeUrl(selected.absolutePath)}",
+                "File: ${GitSecrets.describeUrl(path.absolutePath)}",
                 style = MaterialTheme.typography.titleMedium
             )
 
-            Text(
-                "Tables (${tables.size}):",
-                style = MaterialTheme.typography.titleMedium
-            )
+            Text("Tables (${tables.size}):")
             if (tables.isEmpty()) {
                 Text("No tables found.")
             }
             tables.forEach { t ->
                 OutlinedButton(
                     onClick = {
-                        val data = DbService.preview(selected, t)
-                        preview = data
+                        val f = selected
+                        if (f != null) preview = DbService.preview(f, t)
                     },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
                 ) { Text(t) }
             }
 
-            if (preview != null) {
-                Text(
-                    "Columns: ${preview.columns.joinToString(", ")}",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                preview.rows.forEach { row ->
-                    Text(
-                        row.joinToString(" | "),
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+            val data = preview
+            if (data != null) {
+                Text("Columns: ${data.columns.joinToString(", ")}")
+                data.rows.forEach { row ->
+                    Text(row.joinToString(" | "))
                 }
-                Text("Rows: ${preview.rows.size}")
+                Text("Rows: ${data.rows.size}")
             }
 
             OutlinedTextField(
@@ -236,28 +224,23 @@ fun DbViewerScreen(
                 minLines = 3,
                 enabled = !busy
             )
-            OutlinedButton(
-                onClick = { runRead() },
-                enabled = !busy
-            ) { Text("Run read query") }
-            OutlinedButton(
-                onClick = { confirmWrite = true },
-                enabled = !busy
-            ) { Text("Run write (confirmed)") }
+            OutlinedButton(onClick = { runRead() }, enabled = !busy) { Text("Run read query") }
+            OutlinedButton(onClick = { confirmWrite = true }, enabled = !busy) { Text("Run write (confirmed)") }
 
             queryError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            notice.ifBlank { }?.let { Text(it) }
+            notice.ifBlank { "" }?.let { Text(it) }
         }
     }
 
-    if (confirmWrite && selected != null) {
+    val confirmPath = selected
+    if (confirmWrite && confirmPath != null) {
         AlertDialog(
             onDismissRequest = { confirmWrite = false },
             title = { Text("Run write on database?") },
             text = {
                 Text(
                     "This executes one guarded SQL write statement against " +
-                        "${GitSecrets.describeUrl(selected.absolutePath)}. Confirm to proceed."
+                        "${GitSecrets.describeUrl(confirmPath.absolutePath)}. Confirm to proceed."
                 )
             },
             confirmButton = {
