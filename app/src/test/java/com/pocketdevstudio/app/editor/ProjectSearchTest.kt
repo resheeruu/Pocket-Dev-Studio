@@ -62,7 +62,7 @@ class ProjectSearchTest {
 
     @Test
     fun `files over the size cap are skipped`() {
-        val big = file("big.log", size = ProjectSearch.MAX_FILE_BYTES + 1)
+        val big = file("big.log", size = ProjectSearch.MAX_FILE_BYTES.toLong() + 1)
         val hits = ProjectSearch.search(
             list = { dir -> if (dir.isEmpty()) listOf(big) else emptyList() },
             read = { error("must not read oversized file") },
