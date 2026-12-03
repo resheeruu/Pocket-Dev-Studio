@@ -95,6 +95,28 @@ fun CodeStudioScreen(
     var designTokens by remember(project.id) { mutableStateOf<DesignTokens>(DesignTokens()) }
     var exportFormat by remember(project.id) { mutableStateOf<ExportFormat>(ExportFormat.PNG) }
 
+    // Phase 9: Art studio state
+    var canvasMode by rememberSaveable(project.id) { mutableStateOf(CanvasMode.Design) }
+    var selectedTool by rememberSaveable(project.id) { mutableStateOf(ArtTool.Select) }
+    var color by rememberSaveable(project.id) { mutableStateOf(Color(0xFF6750A4)) }
+    var brushSize by rememberSaveable(project.id) { mutableStateOf(16.dp) }
+    var opacity by rememberSaveable(project.id) { mutableStateOf(1.0f) }
+    var blendMode by rememberSaveable(project.id) { mutableStateOf(BlendMode.Normal) }
+    var isPixelMode by rememberSaveable(project.id) { mutableStateOf(false) }
+    var frameIndex by rememberSaveable(project.id) { mutableStateOf(0) }
+    var frameTimeline by rememberSaveable(project.id) { mutableStateOf<List<FrameSnapshot>>(emptyList()) }
+    var selectedLayerForTransform by rememberSaveable(project.id) { mutableStateOf<Int?>(null) }
+    var transform by rememberSaveable(project.id) {
+        mutableStateOf(TransformData(
+            offset = Offset.Zero,
+            scale = 1.0f,
+            rotation = 0f,
+            anchor = Offset.Zero
+        ))
+    }
+    var showAssetPanel by rememberSaveable(project.id) { mutableStateOf(false) }
+    var showExportDialog by rememberSaveable(project.id) { mutableStateOf(false) }
+
     val currentPath = tabs.currentPath
     val text = currentPath?.let { buffers[it] } ?: ""
     val dirty = currentPath != null && text != savedTexts[currentPath]
@@ -239,6 +261,39 @@ fun CodeStudioScreen(
                     IconButton(onClick = { diagnosticsOpen = !diagnosticsOpen }) {
                         Icon(Icons.Filled.Build, contentDescription = "Diagnostics")
                     }
+                    // Phase 9: Canvas mode toggle
+                    IconButton(onClick = {
+                        if (canvasMode == CanvasMode.Design) {
+                            canvasMode = CanvasMode.Paint
+                            selectedTool = ArtTool.Select
+                            isPixelMode = false
+                        } else {
+                            canvasMode = CanvasMode.Design
+                            selectedTool = ArtTool.Select
+                        }
+                    }) {
+                        Icon(
+                            if (canvasMode == CanvasMode.Paint) {
+                                Icons.Filled.Palette
+                            } else {
+                                Icons.Filled.DesignSettings
+                            },
+                            contentDescription = "Switch to ${canvasMode.name}"
+                        )
+                    }
+                    // Phase 9: Pixel mode toggle
+                    IconButton(onClick = {
+                        isPixelMode = !isPixelMode
+                    }) {
+                        Icon(
+                            if (isPixelMode) {
+                                Icons.Filled.Pixelated
+                            } else {
+                                Icons.Filled.Image
+                            },
+                            contentDescription = if (isPixelMode) "Vector mode" else "Pixel mode"
+                        )
+                    }
                 }
             )
         }
@@ -365,6 +420,26 @@ fun CodeStudioScreen(
                 onDesignTokenSelected = { designTokens = it },
                 onExportFormatChanged = { exportFormat = it }
             )
+
+            // Phase 9: Art tool panel (shown when in Paint mode)
+            if (canvasMode == CanvasMode.Paint) {
+                ArtToolPanel(
+                    selectedTool = selectedTool,
+                    color = color,
+                    brushSize = brushSize,
+                    opacity = opacity,
+                    blendMode = blendMode,
+                    isPixelMode = isPixelMode,
+                    onToolSelected = { selectedTool = it },
+                    onColorSelected = { color = it },
+                    onBrushSizeSelected = { brushSize = it },
+                    onOpacitySelected = { opacity = it },
+                    onBlendModeSelected = { blendMode = it },
+                    onPixelModeToggled = { isPixelMode = it },
+                    onShowAssetPanel = { showAssetPanel = it },
+                    onShowExportDialog = { showExportDialog = it }
+                )
+            }
         }
     }
 }
@@ -597,3 +672,133 @@ private fun tokenColor(kind: SyntaxHighlighter.TokenKind, scheme: ColorScheme) =
         SyntaxHighlighter.TokenKind.ANNOTATION -> scheme.tertiary
         SyntaxHighlighter.TokenKind.TAG -> scheme.primary
     }
+
+/** Phase 9: Canvas painting modes. */
+enum class CanvasMode { Design, Paint }
+
+/** Phase 9: Art tools. */
+enum class ArtTool { Select, Brush, Eraser, Fill, Text, Rectangle, Circle, Line, Sprite }
+
+/** Phase 9: Blend modes for layers. */
+enum class BlendMode {
+    Normal, Multiply, Screen, Overlay, SoftLight, HardLight,
+    ColorDodge, ColorBurn, Difference, Exclusion, Hue, Saturation, Color, Luminosity
+}
+
+/** Phase 9: Transform data for selected layer. */
+data class TransformData(
+    var offset: Offset = Offset.Zero,
+    var scale: Float = 1.0f,
+    var rotation: Float = 0f,
+    var anchor: Offset = Offset.Zero
+)
+
+/** Phase 9: A snapshot of the canvas state at a point in time for frame timeline. */
+data class FrameSnapshot(
+    val layers: List<LayerNode>,
+    val designTokens: DesignTokens,
+    val exportFormat: ExportFormat,
+    val timestamp: Long = System.currentTimeMillis
+)
+
+/** Phase 9: Art tool panel with brush, eraser, and transform controls. */
+@Composable
+fun ArtToolPanel(
+    selectedTool: MutableState<ArtTool>,
+    color: MutableState<Color>,
+    brushSize: MutableState<Dp>,
+    opacity: MutableState<Float>,
+    blendMode: MutableState<BlendMode>,
+    isPixelMode: MutableState<Boolean>,
+    onToolSelected: (ArtTool) -> Unit,
+    onColorSelected: (Color) -> Unit,
+    onBrushSizeSelected: (Dp) -> Unit,
+    onOpacitySelected: (Float) -> Unit,
+    onBlendModeSelected: (BlendMode) -> Unit,
+    onPixelModeToggled: (Boolean) -> Unit,
+    onShowAssetPanel: (Boolean) -> Unit,
+    onShowExportDialog: (Boolean) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(280.dp)
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Tool selection
+        Text(
+            text = "Tools",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            for (tool in ArtTool.values()) {
+                Button(
+                    onClick = { onToolSelected(tool) },
+                    modifier = Modifier
+                        .background(
+                            if (selectedTool == tool) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surface
+                            }
+                        )
+                ) {
+                    Text(tool.name)
+                }
+            }
+        }
+
+        // Color picker
+        OutlinedTextField(
+            value = String(color.value),
+            onValueChange = { /* color picker */ },
+            label = { Text("Color") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        // Brush size
+        OutlinedTextField(
+            value = brushSize.value.toString(),
+            onValueChange = { /* brush size */ },
+            label = { Text("Brush Size") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        // Opacity
+        OutlinedTextField(
+            value = opacity.value.toString(),
+            onValueChange = { /* opacity */ },
+            label = { Text("Opacity") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        // Blend mode
+        Text("Blend Mode: ${blendMode.name}").copy(
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        // Pixel mode toggle
+        OutlinedTextButton(onClick = { onPixelModeToggled(!isPixelMode) }) {
+            Text(
+                if (isPixelMode) "Switch to Vector" else "Switch to Pixel"
+            )
+        }
+
+        // Asset panel toggle
+        OutlinedTextButton(onClick = { onShowAssetPanel(!showAssetPanel) }) {
+            Text("Assets")
+        }
+
+        // Export toggle
+        OutlinedTextButton(onClick = { onShowExportDialog(!showExportDialog) }) {
+            Text("Export")
+        }
+    }
+}
