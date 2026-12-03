@@ -27,7 +27,7 @@ class LocalFileStore(private val workspace: Workspace) : WorkspaceFileStore {
                     modifiedAt = child.lastModified()
                 )
             }
-            ?.sortedWith(compareByDescending<WorkspaceFile> { !it.isDirectory }.thenBy { it.name.lowercase() })
+            ?.sortedWith(compareByDescending<WorkspaceFile> { it.isDirectory }.thenBy { it.name.lowercase() })
             ?: emptyList()
     }
 
@@ -50,7 +50,7 @@ class LocalFileStore(private val workspace: Workspace) : WorkspaceFileStore {
     }
 
     override fun restore(relativePath: String): Boolean {
-        val name = relativePath.substringAfterLast('/', "")
+        val name = relativePath.substringAfterLast('/')
         if (name.isEmpty()) return false
         val parentRel = relativePath.substringBeforeLast('/', "")
         val parent = PathValidator.resolve(workspace.rootPath, parentRel) ?: return false
