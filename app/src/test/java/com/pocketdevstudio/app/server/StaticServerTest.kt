@@ -2,6 +2,7 @@ package com.pocketdevstudio.app.server
 
 import java.io.File
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.Socket
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -52,14 +53,16 @@ class StaticServerTest {
 
     private fun tcpGet(port: Int, request: String): String {
         val socket = Socket()
-        socket.connect(InetAddress.getByName("127.0.0.1"), port)
+        socket.connect(
+            InetSocketAddress.createSocketAddress(InetAddress.getByName("127.0.0.1"), port)
+        )
         socket.getOutputStream().write(request.toByteArray(Charsets.ISO_8859_1))
         socket.getOutputStream().flush()
+        val sb = StringBuilder()
         socket.getInputStream().bufferedReader(Charsets.ISO_8859_1).use { reader ->
-            val sb = StringBuilder()
             var b: Int
             while ((b = reader.read()) != -1) sb.append(b.toChar())
-            return sb.toString()
         }
+        return sb.toString()
     }
 }
