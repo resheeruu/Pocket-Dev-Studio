@@ -13,6 +13,8 @@ import com.pocketdevstudio.app.PocketApp
 import com.pocketdevstudio.app.data.ProjectEntity
 import com.pocketdevstudio.app.ui.ai.CommandCenterScreen
 import com.pocketdevstudio.app.ui.dev.ApiRequestScreen
+import com.pocketdevstudio.app.ui.dev.DbViewerScreen
+import com.pocketdevstudio.app.ui.dev.ServerScreen
 import com.pocketdevstudio.app.ui.git.GitCenterScreen
 import com.pocketdevstudio.app.ui.runtime.RunCommandScreen
 import com.pocketdevstudio.app.ui.screens.DashboardScreen
@@ -30,6 +32,8 @@ object Routes {
     const val AI = "ai/{projectId}"
     const val GIT = "git/{projectId}"
     const val API = "api"
+    const val DB = "db/{projectId}"
+    const val SERVER = "server/{projectId}"
 
     fun studio(projectId: Long, filePath: String = "") =
         "studio/$projectId?path=${android.net.Uri.encode(filePath)}"
@@ -37,6 +41,10 @@ object Routes {
     fun ai(projectId: Long) = "ai/$projectId"
 
     fun git(projectId: Long) = "git/$projectId"
+
+    fun db(projectId: Long) = "db/$projectId"
+
+    fun server(projectId: Long) = "server/$projectId"
 }
 
 @Composable
@@ -51,7 +59,9 @@ fun AppNav() {
                 onOpenProject = { id -> navController.navigate(Routes.studio(id)) },
                 onOpenAi = { id -> navController.navigate(Routes.ai(id)) },
                 onOpenGit = { id -> navController.navigate(Routes.git(id)) },
-                onOpenApi = { navController.navigate(Routes.API) }
+                onOpenApi = { navController.navigate(Routes.API) },
+                onOpenDb = { id -> navController.navigate(Routes.db(id)) },
+                onOpenServer = { id -> navController.navigate(Routes.server(id)) }
             )
         }
         composable(Routes.SETTINGS) {
@@ -102,6 +112,30 @@ fun AppNav() {
             val projectId = entry.arguments?.getLong("projectId") ?: return@composable
             LoadProject(projectId) { project ->
                 GitCenterScreen(
+                    project = project,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+        composable(
+            route = Routes.DB,
+            arguments = listOf(navArgument("projectId") { type = NavType.LongType })
+        ) { entry ->
+            val projectId = entry.arguments?.getLong("projectId") ?: return@composable
+            LoadProject(projectId) { project ->
+                DbViewerScreen(
+                    project = project,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+        composable(
+            route = Routes.SERVER,
+            arguments = listOf(navArgument("projectId") { type = NavType.LongType })
+        ) { entry ->
+            val projectId = entry.arguments?.getLong("projectId") ?: return@composable
+            LoadProject(projectId) { project ->
+                ServerScreen(
                     project = project,
                     onBack = { navController.popBackStack() }
                 )

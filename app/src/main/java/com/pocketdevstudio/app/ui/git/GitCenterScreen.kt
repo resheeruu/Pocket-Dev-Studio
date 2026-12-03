@@ -42,6 +42,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.pocketdevstudio.app.data.ProjectEntity
+import com.pocketdevstudio.app.devapi.ApiClient
+import com.pocketdevstudio.app.devapi.ApiHeader
+import com.pocketdevstudio.app.devapi.ApiRequestSpec
 import com.pocketdevstudio.app.git.GitBranchInfo
 import com.pocketdevstudio.app.git.GitCredentials
 import com.pocketdevstudio.app.git.GitFileStatus
@@ -99,6 +102,40 @@ fun GitCenterScreen(
     var gitUser by remember { mutableStateOf(prefs.getString(KEY_GIT_USER, "") ?: "") }
     var gitToken by remember { mutableStateOf(prefs.getString(KEY_GIT_TOKEN, "") ?: "") }
     var confirmPush by remember { mutableStateOf(false) }
+
+    var githubLogin by remember { mutableStateOf<String?>(null) }
+    var githubError by remember { mutableStateOf<String?>(null) }
+    var githubBusy by remember { mutableStateOf(false) }
+
+    fun checkGithub() {
+        val token = gitToken
+        githubBusy = true
+        githubError = null
+        githubLogin = null
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val res = ApiClient.execute(
+                        ApiRequestSpec(
+                            method = "GET",
+                            url = "https://api.github.com/user",
+                            headers = if (token.isBlank()) emptyList() else listOf(ApiHeader("Authorization", "token $token")),
+                            body = ""
+                        )
+                    )
+                    if (res.status == 200) {
+                        githubLogin = Regex("\"login\"\\s*:\\s*\"([^\"]+)\"").find(res.body)?.groupValues?.get(1)
+                    } else {
+                        githubError = "GitHub returned HTTP ${res.status}"
+                    }
+                }
+            } catch (e: Exception) {
+                githubError = e.message
+            } finally {
+                githubBusy = false
+            }
+        }
+    }
 
     // Runs on the caller's IO context; reloads every read model.
     suspend fun reload() {
@@ -370,6 +407,17 @@ fun GitCenterScreen(
                     modifier = Modifier.padding(start = 8.dp)
                 ) { Text("Push…") }
             }
+
+            SectionTitle("GitHub")
+            Button(
+                onClick = { checkGithub() },
+                enabled = !busy && gitToken.isNotBlank() && !githubBusy
+            ) { Text("Check GitHub account") }
+            if (githubBusy) {
+                Text("Checking GitHub account…")
+            }
+            githubLogin?.let { Text("Signed in as $it (token accepted).") }
+            githubError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             SectionTitle("Credentials")
             OutlinedTextField(

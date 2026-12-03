@@ -19,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -40,6 +41,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.pocketdevstudio.app.data.ProjectEntity
+import com.pocketdevstudio.app.db.DbService
+import com.pocketdevstudio.app.db.SqlGuard
+import com.pocketdevstudio.app.db.TableData
 import com.pocketdevstudio.app.git.GitSecrets
 import com.pocketdevstudio.app.git.TreePaths
 import java.io.File
