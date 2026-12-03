@@ -30,7 +30,7 @@ data class PluginCapabilities(
     var canNetworkAccess: Boolean = false,
     var canInstallPackages: Boolean = false,
     var canAccessSensitiveData: Boolean = false
-)}
+)
 
 /** Plugin execution context provided by the framework. */
 interface PluginContext {
@@ -54,33 +54,33 @@ data class PluginManifest(
     val defaultEnabled: Boolean = false,
     val system: Boolean = false,
     val files: List<PluginManifest.File> = emptyList()
-    
+
     data class File(
         val path: String,
         val readOnly: Boolean = true,
         val required: Boolean = true
     )
-)
+}
 
 /** Plugin state manager. */
 class PluginManager {
     private val plugins = mutableMapOf<String, PluginApi>()
     private val manifests = mutableMapOf<String, PluginManifest>()
-    
+
     fun register(manifest: PluginManifest, instance: PluginApi) {
         manifests[manifest.id] = manifest
         plugins[manifest.id] = instance
         instance.init(PluginContextImpl(manifest.id))
     }
-    
+
     fun enable(id: String) {
         plugins[id]?.onStateChange(true)
     }
-    
+
     fun disable(id: String) {
         plugins[id]?.onStateChange(false)
     }
-    
+
     fun get(id: String): PluginApi? = plugins[id]
     fun all(): List<PluginApi> = plugins.values.toList()
     fun has(id: String): Boolean = plugins.containsKey(id)
@@ -89,17 +89,17 @@ class PluginManager {
 /** Default plugin context implementation. */
 class PluginContextImpl(val pluginId: String) : PluginContext {
     override val appWorkspace: String = ""
-    
+
     override fun requestApproval(tier: Int, command: String, args: Map<String, String>): Boolean = {
         // Default: always deny for tier > 0, allow read-only for tier 0
         return tier <= 0
     }
-    
+
     override fun warn(resource: String, message: String) {
         // Warning handling - log to console
         println("Warning [$resource]: $message")
     }
-    
+
     override fun log(level: String, message: String, data: Map<String, Any?>?) {
         // Logging - print to console
         println("[$level] $message")
