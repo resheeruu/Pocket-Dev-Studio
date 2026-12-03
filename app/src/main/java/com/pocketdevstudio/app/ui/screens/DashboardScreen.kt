@@ -15,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.GitBranch
+import androidx.compose.material.icons.filled.Http
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Card
@@ -47,7 +49,9 @@ fun DashboardScreen(
     onOpenRun: () -> Unit,
     onOpenTerminal: () -> Unit,
     onOpenProject: (Long) -> Unit,
-    onOpenAi: (Long) -> Unit
+    onOpenAi: (Long) -> Unit,
+    onOpenGit: (Long) -> Unit,
+    onOpenApi: () -> Unit
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as PocketApp
@@ -83,6 +87,9 @@ fun DashboardScreen(
                     }
                     IconButton(onClick = onOpenRun) {
                         Icon(Icons.Filled.PlayArrow, contentDescription = "Run command")
+                    }
+                    IconButton(onClick = onOpenApi) {
+                        Icon(Icons.Filled.Http, contentDescription = "API requests")
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = "Settings")
@@ -132,6 +139,12 @@ fun DashboardScreen(
                                 modifier = Modifier.padding(16.dp),
                                 style = MaterialTheme.typography.titleMedium
                             )
+                            IconButton(onClick = { onOpenGit(project.id) }) {
+                                Icon(
+                                    Icons.Filled.GitBranch,
+                                    contentDescription = "Git"
+                                )
+                            }
                             IconButton(onClick = { onOpenAi(project.id) }) {
                                 Icon(
                                     Icons.Filled.SmartToy,

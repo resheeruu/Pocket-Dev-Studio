@@ -57,6 +57,8 @@ dependencies {
     // PTY + terminal rendering (Apache-2.0), see docs/adr/0005
     implementation(libs.termux.terminal.emulator)
     implementation(libs.termux.terminal.view)
+    // In-process Git (EPL-2.0), see docs/adr/0008
+    implementation(libs.jgit)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

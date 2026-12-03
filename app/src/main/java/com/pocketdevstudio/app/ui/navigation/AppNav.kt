@@ -12,6 +12,8 @@ import androidx.navigation.navArgument
 import com.pocketdevstudio.app.PocketApp
 import com.pocketdevstudio.app.data.ProjectEntity
 import com.pocketdevstudio.app.ui.ai.CommandCenterScreen
+import com.pocketdevstudio.app.ui.dev.ApiRequestScreen
+import com.pocketdevstudio.app.ui.git.GitCenterScreen
 import com.pocketdevstudio.app.ui.runtime.RunCommandScreen
 import com.pocketdevstudio.app.ui.screens.DashboardScreen
 import com.pocketdevstudio.app.ui.screens.SettingsScreen
@@ -26,11 +28,15 @@ object Routes {
     const val TERMINAL = "terminal"
     const val STUDIO = "studio/{projectId}?path={path}"
     const val AI = "ai/{projectId}"
+    const val GIT = "git/{projectId}"
+    const val API = "api"
 
     fun studio(projectId: Long, filePath: String = "") =
         "studio/$projectId?path=${android.net.Uri.encode(filePath)}"
 
     fun ai(projectId: Long) = "ai/$projectId"
+
+    fun git(projectId: Long) = "git/$projectId"
 }
 
 @Composable
@@ -43,7 +49,9 @@ fun AppNav() {
                 onOpenRun = { navController.navigate(Routes.RUN) },
                 onOpenTerminal = { navController.navigate(Routes.TERMINAL) },
                 onOpenProject = { id -> navController.navigate(Routes.studio(id)) },
-                onOpenAi = { id -> navController.navigate(Routes.ai(id)) }
+                onOpenAi = { id -> navController.navigate(Routes.ai(id)) },
+                onOpenGit = { id -> navController.navigate(Routes.git(id)) },
+                onOpenApi = { navController.navigate(Routes.API) }
             )
         }
         composable(Routes.SETTINGS) {
@@ -54,6 +62,9 @@ fun AppNav() {
         }
         composable(Routes.TERMINAL) {
             TerminalStudioScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.API) {
+            ApiRequestScreen(onBack = { navController.popBackStack() })
         }
         composable(
             route = Routes.STUDIO,
@@ -79,6 +90,18 @@ fun AppNav() {
             val projectId = entry.arguments?.getLong("projectId") ?: return@composable
             LoadProject(projectId) { project ->
                 CommandCenterScreen(
+                    project = project,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+        composable(
+            route = Routes.GIT,
+            arguments = listOf(navArgument("projectId") { type = NavType.LongType })
+        ) { entry ->
+            val projectId = entry.arguments?.getLong("projectId") ?: return@composable
+            LoadProject(projectId) { project ->
+                GitCenterScreen(
                     project = project,
                     onBack = { navController.popBackStack() }
                 )
