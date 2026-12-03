@@ -120,11 +120,6 @@ fun GodotStudioScreen(
         savedTexts = savedTexts + (path to content)
     }
 
-    // Detect Godot project from current path
-    LaunchedEffect(initialPath) {
-        loadGodotProject(initialPath.isEmpty() ? project.path : initialPath)
-    }
-
     if (showBrowser) {
         DesktopStudioScreen(
             project = project,
@@ -205,10 +200,10 @@ fun GodotStudioScreen(
                                     text = script.name,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
-                                OutlinedTextButton onClick = { onScriptSelect(script) } {
+                                OutlinedTextButton(onClick = { onScriptSelect(script) }) {
                                     Text("Edit")
                                 }
-                                OutlinedTextButton onClick = { editScript(script) } {
+                                OutlinedTextButton(onClick = { editScript(script) }) {
                                     Text("View")
                                 }
                             }
@@ -231,19 +226,11 @@ data class GodotProject(
     var description: String? = null,
     var version: String = "3.5",
     var mainScript: String = "res://script.gd"
-) : Cloneable<GodotProject> {
-    override fun clone(): GodotProject = GodotProject(
-        name = name,
-        description = description,
-        version = version,
-        mainScript = mainScript
-    )
+) {
 }
 
 /** Godot script asset. */
 data class GodotScript(
     val path: String,
     val name: String
-) : Cloneable<GodotScript> {
-    override fun clone(): GodotScript = GodotScript(path = path, name = name)
-}
+)
