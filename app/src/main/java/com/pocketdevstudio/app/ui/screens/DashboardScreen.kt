@@ -19,6 +19,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Http
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.Database
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -51,7 +53,9 @@ fun DashboardScreen(
     onOpenProject: (Long) -> Unit,
     onOpenAi: (Long) -> Unit,
     onOpenGit: (Long) -> Unit,
-    onOpenApi: () -> Unit
+    onOpenApi: () -> Unit,
+    onOpenDb: (Long) -> Unit,
+    onOpenServer: (Long) -> Unit
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as PocketApp
@@ -149,6 +153,18 @@ fun DashboardScreen(
                                 Icon(
                                     Icons.Filled.SmartToy,
                                     contentDescription = "AI Command Center"
+                                )
+                            }
+                            IconButton(onClick = { onOpenDb(project.id) }) {
+                                Icon(
+                                    Icons.Filled.Database,
+                                    contentDescription = "Database"
+                                )
+                            }
+                            IconButton(onClick = { onOpenServer(project.id) }) {
+                                Icon(
+                                    Icons.Filled.Dns,
+                                    contentDescription = "Server"
                                 )
                             }
                         }
