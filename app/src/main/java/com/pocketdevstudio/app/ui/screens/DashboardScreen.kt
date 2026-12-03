@@ -19,8 +19,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Http
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.filled.Database
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -157,7 +157,7 @@ fun DashboardScreen(
                             }
                             IconButton(onClick = { onOpenDb(project.id) }) {
                                 Icon(
-                                    Icons.Filled.Database,
+                                    Icons.Filled.List,
                                     contentDescription = "Database"
                                 )
                             }
