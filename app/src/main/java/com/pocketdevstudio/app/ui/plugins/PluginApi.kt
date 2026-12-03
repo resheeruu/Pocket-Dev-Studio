@@ -30,15 +30,7 @@ data class PluginCapabilities(
     var canNetworkAccess: Boolean = false,
     var canInstallPackages: Boolean = false,
     var canAccessSensitiveData: Boolean = false
-) : Cloneable<PluginCapabilities> {
-    override fun clone(): PluginCapabilities = PluginCapabilities(
-        canEditFiles = canEditFiles,
-        canRunCommands = canRunCommands,
-        canNetworkAccess = canNetworkAccess,
-        canInstallPackages = canInstallPackages,
-        canAccessSensitiveData = canAccessSensitiveData
-    )
-} .also { given }
+)}
 
 /** Plugin execution context provided by the framework. */
 interface PluginContext {
@@ -68,7 +60,7 @@ data class PluginManifest(
         val readOnly: Boolean = true,
         val required: Boolean = true
     )
-) .also { given }
+)
 
 /** Plugin state manager. */
 class PluginManager {
@@ -96,12 +88,6 @@ class PluginManager {
 
 /** Default plugin context implementation. */
 class PluginContextImpl(val pluginId: String) : PluginContext {
-    private val app = androidx.compose.ui.platform.LocalContext.current
-        .applicationContext
-        as androidx.compose.ui.platform.LocalContext
-        .current
-        .applicationContext
-    
     override val appWorkspace: String = ""
     
     override fun requestApproval(tier: Int, command: String, args: Map<String, String>): Boolean = {
@@ -110,12 +96,12 @@ class PluginContextImpl(val pluginId: String) : PluginContext {
     }
     
     override fun warn(resource: String, message: String) {
-        androidx.compose.ui.platform.LocalContext.current
-            .onBackPressedDispatcher
+        // Warning handling - log to console
+        println("Warning [$resource]: $message")
     }
     
     override fun log(level: String, message: String, data: Map<String, Any?>?) {
-        androidx.compose.ui.platform.LocalContext.current
-            .onBackPressedDispatcher
+        // Logging - print to console
+        println("[$level] $message")
     }
 }
