@@ -20,6 +20,11 @@ import com.pocketdevstudio.app.ui.runtime.RunCommandScreen
 import com.pocketdevstudio.app.ui.screens.DashboardScreen
 import com.pocketdevstudio.app.ui.screens.SettingsScreen
 import com.pocketdevstudio.app.ui.terminal.TerminalStudioScreen
+import com.pocketdevstudio.app.ui.studio.CodeStudioScreen
+import com.pocketdevstudio.app.ui.game.studio.GodotStudioScreen
+import com.pocketdevstudio.app.ui.studio.ThreeDStudioScreen
+import com.pocketdevstudio.app.ui.workstation.WorkstationStudioScreen
+import com.pocketdevstudio.app.ui.export.ExportScreen
 import kotlinx.coroutines.flow.first
 
 object Routes {
