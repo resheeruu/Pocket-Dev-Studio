@@ -5,7 +5,7 @@ One interface, many integrated tools, one controlled local workspace, and
 an AI team that never takes consequential actions without your approval.
 
 - **Plan:** `Xykel_Terminal_Master_Roadmap.md` (master roadmap, 14 gated phases)
-- **Status:** Phase 4 — Terminal Studio: in-app PTY shells with tabs, split panes, selection/copy/paste, keyboard toolbar, process list + cancel
+- **Status:** Phase 5 — Code Studio: tabbed editor with syntax highlighting, find/replace, autosave, undo/redo, project search, diagnostics seam
 - **Target device:** POCO X7 Pro 5G / Android
 - **Stack:** Kotlin, Jetpack Compose (Material 3), Room, SAF, Termux RUN_COMMAND, Termux terminal-emulator/terminal-view (Apache-2.0), Gradle — see `docs/adr/`
 
@@ -34,9 +34,11 @@ gradle test
 
 Unit tests cover the project repository, dashboard state, path
 validation, local file store atomicity/backups, change tracking, the
-Termux executable path policy, the RUN_COMMAND result parser, and the
-Terminal Studio tab bookkeeping. Phase gates require additional tests
-per roadmap section 10.
+Termux executable path policy, the RUN_COMMAND result parser, the
+Terminal Studio tab bookkeeping, and the Code Studio editor engine
+(syntax spans, find/replace offsets, undo coalescing, tab caps,
+project-search caps, tool-diagnostic parsing, formatting). Phase
+gates require additional tests per roadmap section 10.
 
 ## Termux setup (required for the Run command screen)
 
@@ -78,6 +80,28 @@ Third-party notice: Terminal Studio embeds `terminal-emulator` and
 `terminal-view` from the termux-app project (Apache-2.0, originating
 from jackpal/Android-Terminal-Emulator) via JitPack — see
 `docs/adr/0005-terminal-component.md`.
+
+## Code Studio (Phase 5)
+
+Dashboard → **Code Studio** opens the workspace file explorer with a
+tabbed editor:
+
+- File explorer reuses the SAF store (browse, changed-file dots);
+  opening a file creates an editor **tab** (cap 8, close with ×).
+- **Syntax highlighting** for Kotlin/Java/JS/TS/Python/JSON/XML/
+  shell/CSS/Markdown (regex spans; files >150k chars render plain to
+  avoid freezes).
+- **Find/replace** (literal, case toggle, replace one/all), **undo/
+  redo** with typing-burst coalescing, offline **format** (line
+  endings, trailing whitespace, final newline), **project search**
+  with file/size/depth caps.
+- **Autosave** 1s after the last keystroke; dirty marker `*` in the
+  title bar. Tabs and buffers survive process recreation; undo
+  history does not.
+- Diagnostics panel behind the wrench icon: v1 ships with no LSP
+  configured (`LSP: off`), but real tool output (gcc/ktlint/eslint
+  formats) is parsed by the tested adapter — see
+  `docs/adr/0006-editor-engine.md`.
 
 ## Repository layout
 

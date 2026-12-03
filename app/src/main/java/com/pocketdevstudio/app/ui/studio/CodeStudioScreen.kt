@@ -1,0 +1,467 @@
+package com.pocketdevstudio.app.ui.studio
+
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material.icons.filled.Redo
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.pocketdevstudio.app.data.ProjectEntity
+import com.pocketdevstudio.app.editor.EditorTabs
+import com.pocketdevstudio.app.editor.FindReplace
+import com.pocketdevstudio.app.editor.NoDiagnosticsSource
+import com.pocketdevstudio.app.editor.SyntaxHighlighter
+import com.pocketdevstudio.app.editor.ToolDiagnostics
+import com.pocketdevstudio.app.editor.UndoStack
+import com.pocketdevstudio.app.editor.WhitespaceFormatter
+import com.pocketdevstudio.app.ui.workspace.WorkspaceBrowserScreen
+import com.pocketdevstudio.app.workspace.SafFileStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Code Studio: file explorer + tabbed editor with syntax highlighting,
+ * find/replace, autosave, undo/redo, formatting and a diagnostics seam.
+ *
+ * State (open tabs, buffers, saved baselines) survives process
+ * recreation via rememberSaveable; the store is rebuilt from the
+ * project's persisted SAF tree URI.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CodeStudioScreen(
+    project: ProjectEntity,
+    initialPath: String = "",
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val store = remember(project.id) { SafFileStore(context, Uri.parse(project.path)) }
+    val scope = rememberCoroutineScope()
+
+    var showBrowser by rememberSaveable(project.id) { mutableStateOf(initialPath.isEmpty()) }
+    // EditorTabs holds plain (Serializable) fields so it can be saved;
+    // tabRevision is the snapshot-state subscription that makes every
+    // mutation trigger recomposition to re-read those fields.
+    val tabs = rememberSaveable(project.id) { EditorTabs() }
+    var tabRevision by rememberSaveable(project.id) { mutableStateOf(0) }
+    var buffers by rememberSaveable(project.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var savedTexts by rememberSaveable(project.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var tabCapNotice by rememberSaveable(project.id) { mutableStateOf(false) }
+
+    var findOpen by rememberSaveable(project.id) { mutableStateOf(false) }
+    var findQuery by rememberSaveable(project.id) { mutableStateOf("") }
+    var replaceText by rememberSaveable(project.id) { mutableStateOf("") }
+    var matchCase by rememberSaveable(project.id) { mutableStateOf(false) }
+    var matchIndex by rememberSaveable(project.id) { mutableStateOf(0) }
+    var diagnosticsOpen by rememberSaveable(project.id) { mutableStateOf(false) }
+
+    // Undo history is in-memory only: losing it on process death is
+    // acceptable; the document itself is restored from buffers.
+    val undos = remember(project.id) { mutableStateMapOf<String, UndoStack>() }
+
+    val currentPath = tabs.currentPath
+    val text = currentPath?.let { buffers[it] } ?: ""
+    val dirty = currentPath != null && text != savedTexts[currentPath]
+    val language = remember(currentPath) {
+        currentPath?.let { SyntaxHighlighter.languageFor(it) } ?: "generic"
+    }
+    val scheme = MaterialTheme.colorScheme
+    val annotated = remember(text, language, scheme) {
+        val spans = SyntaxHighlighter.highlight(text, language)
+        buildAnnotatedString {
+            append(text)
+            for (span in spans) {
+                addStyle(SpanStyle(color = tokenColor(span.kind, scheme)), span.start, span.end)
+            }
+        }
+    }
+    val matches = remember(text, findQuery, matchCase) {
+        FindReplace.findAll(text, findQuery, matchCase)
+    }
+    val diagnostics = remember(text, currentPath) {
+        NoDiagnosticsSource.compute(currentPath ?: "", text)
+    }
+
+    suspend fun save(path: String) {
+        val content = buffers[path] ?: return
+        val ok = withContext(Dispatchers.IO) {
+            runCatching { store.writeAtomic(path, content) }.getOrDefault(false)
+        }
+        if (ok) savedTexts = savedTexts + (path to content)
+    }
+
+    fun openFile(path: String) {
+        if (!tabs.open(path)) {
+            tabCapNotice = true
+        } else {
+            tabCapNotice = false
+            showBrowser = false
+        }
+        tabRevision++
+    }
+
+    fun edit(newText: String) {
+        val path = currentPath ?: return
+        val old = buffers[path] ?: return
+        if (old == newText) return
+        undos.getOrPut(path) { UndoStack() }.record(old, System.currentTimeMillis())
+        buffers = buffers + (path to newText)
+    }
+
+    // Load a tab's content once it opens (IO off the main thread).
+    LaunchedEffect(currentPath) {
+        val path = currentPath ?: return@LaunchedEffect
+        if (path in buffers) return@LaunchedEffect
+        val content = withContext(Dispatchers.IO) {
+            runCatching { store.read(path) }.getOrNull() ?: ""
+        }
+        buffers = buffers + (path to content)
+        savedTexts = savedTexts + (path to content)
+    }
+
+    // Autosave: 1s after the last keystroke, when dirty. The effect
+    // restarts per edit, so only the final quiet second triggers a write.
+    LaunchedEffect(text, currentPath) {
+        val path = currentPath ?: return@LaunchedEffect
+        if (text == savedTexts[path]) return@LaunchedEffect
+        delay(1_000)
+        save(path)
+    }
+
+    // Deep-link path (navigation argument on first entry or restore).
+    LaunchedEffect(initialPath) {
+        if (initialPath.isNotEmpty()) openFile(initialPath)
+    }
+
+    if (showBrowser) {
+        WorkspaceBrowserScreen(
+            project = project,
+            onOpenFile = { openFile(it) },
+            onBack = {
+                if (tabs.paths.isNotEmpty()) showBrowser = false else onBack()
+            }
+        )
+        return
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    val name = currentPath?.substringAfterLast('/') ?: "Code Studio"
+                    Text(if (dirty) "$name *" else name)
+                },
+                navigationIcon = {
+                    IconButton(onClick = { showBrowser = true }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Files")
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            val path = currentPath ?: return@IconButton
+                            scope.launch { save(path) }
+                        },
+                        enabled = dirty
+                    ) {
+                        Icon(Icons.Filled.Save, contentDescription = "Save")
+                    }
+                    IconButton(
+                        onClick = {
+                            val path = currentPath ?: return@IconButton
+                            val stack = undos[path] ?: return@IconButton
+                            val previous = stack.undo(buffers[path] ?: return@IconButton)
+                                ?: return@IconButton
+                            buffers = buffers + (path to previous)
+                        }
+                    ) {
+                        Icon(Icons.Filled.Undo, contentDescription = "Undo")
+                    }
+                    IconButton(
+                        onClick = {
+                            val path = currentPath ?: return@IconButton
+                            val stack = undos[path] ?: return@IconButton
+                            val next = stack.redo(buffers[path] ?: return@IconButton)
+                                ?: return@IconButton
+                            buffers = buffers + (path to next)
+                        }
+                    ) {
+                        Icon(Icons.Filled.Redo, contentDescription = "Redo")
+                    }
+                    IconButton(onClick = { findOpen = !findOpen }) {
+                        Icon(Icons.Filled.Search, contentDescription = "Find")
+                    }
+                    IconButton(
+                        onClick = {
+                            val path = currentPath ?: return@IconButton
+                            edit(WhitespaceFormatter.format(path, text))
+                        },
+                        enabled = currentPath != null
+                    ) {
+                        Icon(Icons.Filled.AutoFixHigh, contentDescription = "Format")
+                    }
+                    IconButton(onClick = { diagnosticsOpen = !diagnosticsOpen }) {
+                        Icon(Icons.Filled.Build, contentDescription = "Diagnostics")
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            if (tabs.paths.isNotEmpty()) {
+                // key() re-reads EditorTabs' plain fields on every bump.
+                key(tabRevision) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        for (path in tabs.paths) {
+                            FilterChip(
+                                selected = path == currentPath,
+                                onClick = {
+                                    tabs.select(path)
+                                    tabRevision++
+                                },
+                                label = { Text(path.substringAfterLast('/')) },
+                                trailingIcon = {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = "Close",
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clickable {
+                                                tabs.close(path)
+                                                tabRevision++
+                                            }
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (tabCapNotice) {
+                Text(
+                    text = "Tab limit reached — close a tab to open more.",
+                    color = scheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+
+            if (findOpen) {
+                FindBar(
+                    query = findQuery,
+                    onQueryChange = { findQuery = it; matchIndex = 0 },
+                    replace = replaceText,
+                    onReplaceChange = { replaceText = it },
+                    matchCase = matchCase,
+                    onMatchCaseChange = { matchCase = it; matchIndex = 0 },
+                    matchCount = matches.size,
+                    matchIndex = matchIndex,
+                    onNext = { if (matches.isNotEmpty()) matchIndex = (matchIndex + 1) % matches.size },
+                    onPrevious = {
+                        if (matches.isNotEmpty()) {
+                            matchIndex = (matchIndex - 1 + matches.size) % matches.size
+                        }
+                    },
+                    onReplaceOne = {
+                        if (matches.isNotEmpty()) {
+                            edit(FindReplace.replaceOne(text, matches, matchIndex, replaceText))
+                        }
+                    },
+                    onReplaceAll = { edit(FindReplace.replaceAll(text, matches, replaceText)) },
+                    onClose = { findOpen = false }
+                )
+            }
+
+            if (diagnosticsOpen) {
+                DiagnosticsPanel(
+                    sourceName = NoDiagnosticsSource.name,
+                    diagnostics = diagnostics,
+                    onClose = { diagnosticsOpen = false }
+                )
+            }
+
+            if (currentPath == null) {
+                Text(
+                    text = "No file open — pick one from Files.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(24.dp)
+                )
+            } else {
+                BasicTextField(
+                    value = annotated,
+                    onValueChange = { edit(it.text) },
+                    visualTransformation = { transformed ->
+                        TransformedText(transformed, OffsetMapping.Identity)
+                    },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        color = scheme.onSurface
+                    ),
+                    cursorBrush = SolidColor(scheme.primary),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(scheme.surface)
+                        .padding(12.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FindBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    replace: String,
+    onReplaceChange: (String) -> Unit,
+    matchCase: Boolean,
+    onMatchCaseChange: (Boolean) -> Unit,
+    matchCount: Int,
+    matchIndex: Int,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onReplaceOne: () -> Unit,
+    onReplaceAll: () -> Unit,
+    onClose: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            label = { Text("Find") },
+            modifier = Modifier.weight(1f)
+        )
+        OutlinedTextField(
+            value = replace,
+            onValueChange = onReplaceChange,
+            singleLine = true,
+            label = { Text("Replace") },
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = if (matchCount == 0) "0/0"
+            else "${(matchIndex % matchCount) + 1}/$matchCount",
+            style = MaterialTheme.typography.labelMedium
+        )
+        TextButton(onClick = { onMatchCaseChange(!matchCase) }) {
+            Text(
+                text = if (matchCase) "Aa*" else "aa",
+                color = if (matchCase) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface
+            )
+        }
+        TextButton(onClick = onPrevious) { Text("↑") }
+        TextButton(onClick = onNext) { Text("↓") }
+        TextButton(onClick = onReplaceOne) { Text("1→") }
+        TextButton(onClick = onReplaceAll) { Text("All") }
+        IconButton(onClick = onClose) {
+            Icon(Icons.Filled.Close, contentDescription = "Close find")
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticsPanel(
+    sourceName: String,
+    diagnostics: List<ToolDiagnostics.Diagnostic>,
+    onClose: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = when {
+                sourceName == "none" -> "LSP: off — no diagnostics source configured"
+                diagnostics.isEmpty() -> "LSP: $sourceName — no problems"
+                else -> "LSP: $sourceName — ${diagnostics.size} problem(s)"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f)
+        )
+        IconButton(onClick = onClose) {
+            Icon(Icons.Filled.Close, contentDescription = "Close diagnostics")
+        }
+    }
+}
+
+private fun tokenColor(kind: SyntaxHighlighter.TokenKind, scheme: ColorScheme) =
+    when (kind) {
+        SyntaxHighlighter.TokenKind.COMMENT -> scheme.onSurface.copy(alpha = 0.55f)
+        SyntaxHighlighter.TokenKind.STRING -> scheme.tertiary
+        SyntaxHighlighter.TokenKind.KEYWORD -> scheme.primary
+        SyntaxHighlighter.TokenKind.NUMBER -> scheme.secondary
+        SyntaxHighlighter.TokenKind.FUNCTION -> scheme.secondary
+        SyntaxHighlighter.TokenKind.ANNOTATION -> scheme.tertiary
+        SyntaxHighlighter.TokenKind.TAG -> scheme.primary
+    }

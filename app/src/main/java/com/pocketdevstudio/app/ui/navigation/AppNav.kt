@@ -14,9 +14,8 @@ import com.pocketdevstudio.app.data.ProjectEntity
 import com.pocketdevstudio.app.ui.runtime.RunCommandScreen
 import com.pocketdevstudio.app.ui.screens.DashboardScreen
 import com.pocketdevstudio.app.ui.screens.SettingsScreen
+import com.pocketdevstudio.app.ui.studio.CodeStudioScreen
 import com.pocketdevstudio.app.ui.terminal.TerminalStudioScreen
-import com.pocketdevstudio.app.ui.workspace.EditorScreen
-import com.pocketdevstudio.app.ui.workspace.WorkspaceBrowserScreen
 import kotlinx.coroutines.flow.first
 
 object Routes {
@@ -24,12 +23,10 @@ object Routes {
     const val SETTINGS = "settings"
     const val RUN = "run"
     const val TERMINAL = "terminal"
-    const val BROWSER = "browser/{projectId}"
-    const val EDITOR = "editor/{projectId}?path={path}"
+    const val STUDIO = "studio/{projectId}?path={path}"
 
-    fun browser(projectId: Long) = "browser/$projectId"
-    fun editor(projectId: Long, filePath: String) =
-        "editor/$projectId?path=${android.net.Uri.encode(filePath)}"
+    fun studio(projectId: Long, filePath: String = "") =
+        "studio/$projectId?path=${android.net.Uri.encode(filePath)}"
 }
 
 @Composable
@@ -41,7 +38,7 @@ fun AppNav() {
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenRun = { navController.navigate(Routes.RUN) },
                 onOpenTerminal = { navController.navigate(Routes.TERMINAL) },
-                onOpenProject = { id -> navController.navigate(Routes.browser(id)) }
+                onOpenProject = { id -> navController.navigate(Routes.studio(id)) }
             )
         }
         composable(Routes.SETTINGS) {
@@ -54,22 +51,7 @@ fun AppNav() {
             TerminalStudioScreen(onBack = { navController.popBackStack() })
         }
         composable(
-            route = Routes.BROWSER,
-            arguments = listOf(navArgument("projectId") { type = NavType.LongType })
-        ) { entry ->
-            val projectId = entry.arguments?.getLong("projectId") ?: return@composable
-            LoadProject(projectId) { project ->
-                WorkspaceBrowserScreen(
-                    project = project,
-                    onOpenFile = { path ->
-                        navController.navigate(Routes.editor(projectId, path))
-                    },
-                    onBack = { navController.popBackStack() }
-                )
-            }
-        }
-        composable(
-            route = Routes.EDITOR,
+            route = Routes.STUDIO,
             arguments = listOf(
                 navArgument("projectId") { type = NavType.LongType },
                 navArgument("path") { defaultValue = "" }
@@ -78,9 +60,9 @@ fun AppNav() {
             val projectId = entry.arguments?.getLong("projectId") ?: return@composable
             val path = entry.arguments?.getString("path") ?: return@composable
             LoadProject(projectId) { project ->
-                EditorScreen(
+                CodeStudioScreen(
                     project = project,
-                    filePath = path,
+                    initialPath = path,
                     onBack = { navController.popBackStack() }
                 )
             }
