@@ -12,6 +12,7 @@ the only build/test signal available in this cycle.
 |--------|--------|----------|
 | CI build at baseline `04ce039` | PASS | GitHub Actions run `47225913355`; debug APK `app-debug.apk`, 18,328,994 bytes |
 | CI build of the M1 changes | PASS | GitHub Actions run `47245232149` on `ce175fa`; `:app:testDebugUnitTest` and `:app:testReleaseUnitTest` succeeded; `app-debug` artifact uploaded. Two earlier runs (`47244281595`, `47244676231`) failed on compile errors that are now fixed. |
+| CI build of the M2 device-tier work | PASS | GitHub Actions run `47252950205` on `c554b46`; same two test tasks green |
 | Local Gradle build | Not possible | `gradlew.bat` absent; no Android SDK |
 | Local JVM unit tests | **Not executed** | Same reason |
 | Instrumented (`androidTest`) tests | None exist | No `app/src/androidTest` source set |
@@ -27,10 +28,11 @@ static check.
 |-----|-------|-----------------|
 | Baseline `04ce039` | 27 | 153 |
 | After M1 edits | 29 | 174 |
+| After M2 device tiers | 30 | 178 |
 
 Counts come from `Select-String -Pattern '@Test'` across `app/src/test`. The
-M1 set was executed in CI run `47245232149` as part of
-`:app:testDebugUnitTest` and `:app:testReleaseUnitTest` (both PASS). CI does
+M1 and M2 sets were executed in CI runs `47245232149` and `47252950205` as part
+of `:app:testDebugUnitTest` and `:app:testReleaseUnitTest` (both PASS). CI does
 not publish per-test XML here, so pass/fail is reported at task level, not per
 method.
 

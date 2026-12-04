@@ -59,11 +59,11 @@ this cycle.
 
 | Signal | State |
 |--------|-------|
-| CI compile/test | Green in `47245232149` (M1 code, `ce175fa`) |
+| CI compile/test | Green in `47245232149` (M1 code, `ce175fa`) and `47252950205` (M2 device tiers, `c554b46`) |
 | Local build | Not possible here (no SDK, no wrapper) |
 | Physical device | Not run in this cycle |
 | Emulator | Not confirmed |
-| Unit tests | 174 `@Test` across 29 files; executed by CI (`testDebugUnitTest`, `testReleaseUnitTest`), not locally |
+| Unit tests | 178 `@Test` across 30 files; executed by CI (`testDebugUnitTest`, `testReleaseUnitTest`), not locally |
 
 ## Immediate next actions
 

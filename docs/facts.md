@@ -15,7 +15,10 @@ monthly; delete or fix anything that stops being true.
 | 5 | The last green CI run before M1 was `47225913355` at `04ce039`; the M1 code is green in `47245232149` at `ce175fa`. | GitHub Actions, `gh run view` | Reported |
 | 6 | The debug APK from that run is 18,328,994 bytes. | `.tmp/ci-apk/app-debug.apk` | Reported |
 | 7 | There is no Gradle wrapper in the repository; local builds are not reproducible on this machine. | repository tree | Read |
-| 8 | The JVM test suite has 29 files and 174 `@Test` methods after M1; CI run `47245232149` executed `:app:testDebugUnitTest` and `:app:testReleaseUnitTest` green. | `app/src/test`; GitHub Actions | Counted and executed |
+| 8 | The JVM test suite has 30 files and 178 `@Test` methods after M1 + M2 device tiers; CI runs `47245232149` and `47252950205` executed `:app:testDebugUnitTest` and `:app:testReleaseUnitTest` green. | `app/src/test`; GitHub Actions | Counted and executed |
+| 9 | Device tier is computed at runtime from total RAM and `ActivityManager.isLowRamDevice`; no device name or model allowlist exists in the source. | `device/DeviceTiering.kt`, `device/DeviceCapabilities.kt` | Read |
+| 10 | The dashboard project list uses `GridCells.Adaptive(320.dp)`; every other screen is single-column. | `ui/screens/DashboardScreen.kt` | Read |
+| 11 | No device or emulator run exists for M2; the adaptive grid and the Settings device line are unmeasured. | `TEST_REPORT.md`, `DEVICE_COMPATIBILITY_MATRIX.md` | Read |
 | 9 | There is no `androidTest` source set. | repository tree | Read |
 | 10 | Terminal Studio uses Termux `terminal-emulator` and `terminal-view` 0.118.3. | `gradle/libs.versions.toml` | Read |
 | 11 | The terminal shell is `/system/bin/sh` with at most 4 tabs. | `terminal/TerminalStudioManager.kt` | Read |
