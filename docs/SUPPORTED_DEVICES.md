@@ -7,9 +7,13 @@
 | Android version | 8.0 (API 26) and newer, as declared by `minSdk` |
 | Target API | 34 |
 | CPU architecture | No native libraries, so any Android ABI works |
-| Screen | Built for phone-sized screens (under 600dp wide) |
+| Screen | Phone-first; the dashboard project grid adapts to wider screens, other screens are single-column |
 | Required companion app | Termux 0.109 or newer, from F-Droid |
 | Termux settings | `allow-external-apps=true` plus the RUN_COMMAND permission |
+
+The app reads the device at runtime (`device/DeviceCapabilities.kt`) and shows
+the detected model, API level, RAM, tier, and layout class in **Settings →
+This device**. No device name is hard-coded.
 
 ## What has actually been tested
 
@@ -21,12 +25,15 @@ Do not treat "Android 8.0+" as a guarantee. It is the compile-time floor. Until
 a device appears in the register with a date and a result, the support matrix
 is unverified.
 
-## Tiers (definition only)
+## Tiers (computed at runtime, not yet measured on hardware)
 
-- **Entry:** 3–4 GB RAM, 720p. Terminal and AI work; large Git operations and
-  split panes should be expected to lag.
-- **Mainstream:** 6–8 GB RAM, 1080p. Intended baseline.
-- **High-performance:** 12 GB+ RAM, flagship SoC. Headroom, not a requirement.
+Tier comes from total RAM and the low-RAM flag (`device/DeviceTiering.kt`); the
+detected tier is shown in **Settings → This device**.
+
+- **Entry:** low-RAM flag, or under 3,000 MB reported. Terminal and AI work;
+  large Git operations and split panes should be expected to lag.
+- **Mainstream:** 3,000–6,999 MB reported. Intended baseline.
+- **High-performance:** 7,000 MB or more reported. Headroom, not a requirement.
 
 No tier has been measured. `PERFORMANCE_GUIDE.md` explains what to record.
 
@@ -35,8 +42,8 @@ No tier has been measured. `PERFORMANCE_GUIDE.md` explains what to record.
 - Anything below Android 8.0.
 - iOS, Windows, macOS, Linux desktop.
 - Devices without Termux (terminal and command execution will not work).
-- Tablets and foldables in the sense of an adapted layout: the app runs, but
-  the layout is phone-shaped until M2.
+- Tablets and foldables beyond the dashboard grid: the app runs, but every other
+  screen is still single-column.
 - Running desktop applications (Blender, Figma, Unity, Android Studio).
 
 ## Related

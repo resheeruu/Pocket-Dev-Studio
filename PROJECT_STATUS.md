@@ -25,7 +25,7 @@ this cycle.
 |-----------|-------|----------|
 | M0 — real audit | Implemented, verified against source | `AUDIT_REPORT.md` |
 | M1 — nine defects | Implemented, CI-green, not device-verified | Code + tests in this branch; run `47245232149` |
-| M2 — device tiers | Planned | `DEVICE_COMPATIBILITY_MATRIX.md` defines tiers; no adaptive layout work yet |
+| M2 — device tiers | Runtime tier detection + adaptive dashboard grid implemented; no device measurement | `device/`, `DEVICE_COMPATIBILITY_MATRIX.md` |
 | M3 — feature roadmap | Partly implemented historically, several stubs | `FEATURE_REGISTRY.md` |
 
 ## What works today (source-backed)
@@ -72,4 +72,7 @@ this cycle.
    terminal restore, encrypted credential, and checkpoint scenarios.
 3. Label every stub visibly in the UI and docs (Code/3D currently do;
    Godot/Export need explicit labels).
-4. Start M2 only after M1 passes on a real phone.
+4. Measure M2 on hardware: record the tier and layout Settings reports on the
+   POCO X7 Pro and one entry-tier device. M2 code (runtime tier + adaptive
+   dashboard grid) is in, but the spec gate — M1 verified on a real phone —
+   is still open, so treat M2 as unmeasured.

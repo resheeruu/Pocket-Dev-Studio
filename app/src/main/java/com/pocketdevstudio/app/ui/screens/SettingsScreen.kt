@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.pocketdevstudio.app.device.DeviceCapabilities
+import com.pocketdevstudio.app.device.DeviceTiering
 import com.pocketdevstudio.app.runtime.DoctorReport
 import com.pocketdevstudio.app.runtime.TermuxDoctor
 import kotlinx.coroutines.launch
@@ -44,6 +46,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull() ?: "unknown"
     }
+    val profile = remember { DeviceCapabilities.read(context) }
 
     var running by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<DoctorReport?>(null) }
@@ -85,6 +88,28 @@ fun SettingsScreen(onBack: () -> Unit) {
                     "Status and known gaps: PROJECT_STATUS.md in the repository.",
                 modifier = Modifier.padding(top = 12.dp),
                 style = MaterialTheme.typography.bodyMedium
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp))
+
+            Text("This device", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = profile.summary(),
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                text = if (profile.supported) {
+                    "Android ${profile.apiLevel} is inside the supported range " +
+                        "(API ${DeviceTiering.MIN_SUPPORTED_SDK}+). " +
+                        "The tier only sets budgets and warnings; no feature is silently disabled."
+                } else {
+                    "Android ${profile.apiLevel} is outside the supported range " +
+                        "(API ${DeviceTiering.MIN_SUPPORTED_SDK}+). " +
+                        "The app may install but is not supported on this version."
+                },
+                modifier = Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodySmall
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp))

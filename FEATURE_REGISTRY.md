@@ -34,7 +34,7 @@ not by reading the code. Everything below that cites only source is
 | Export & Share | In progress (stub) | `ui/export/ExportScreen.kt` | Controls disabled; nothing written or shared |
 | Plugin system | Planned | `ui/plugins/PluginApi.kt` | Interfaces only; no loader, sandbox, signing, or rollback |
 | SSH key storage | Implemented, not verified (weak) | `ssh/SshKeys.kt` | Private key is plain PEM in app-private files |
-| Adaptive layout (device tiers) | Planned | none | No `WindowSizeClass` use; only Workstation reads smallest width |
+| Adaptive layout (device tiers) | In progress | `device/DeviceTiering.kt`, `ui/screens/DashboardScreen.kt` | Tier + layout class computed at runtime and shown in Settings; dashboard grid adapts; other screens still single-column |
 | Signed release | In progress | `.github/workflows/android-ci.yml`, `app/build.gradle.kts` | Configured; secrets absent, never exercised |
 | Auto-update | Not supported | none | Out of scope for this build |
 | On-device Blender / desktop apps | Not supported | none | Explicit non-goal |

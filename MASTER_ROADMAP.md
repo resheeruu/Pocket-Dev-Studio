@@ -31,16 +31,21 @@ the POCO X7 Pro (or explicitly marked unverified).
 
 ## M2 — Device tiers and universal compatibility
 
-- Publish `DEVICE_COMPATIBILITY_MATRIX.md` values (done as a plan).
-- Add `WindowSizeClass`-based layouts for compact/medium/expanded.
-- Runtime capability detection instead of device-name checks.
-- Test on the lowest supported Android version and at least one
-  entry-tier and one mainstream device, or disclose that only the POCO
-  was used.
-- Budgets: memory, storage, background work per tier.
+- ~~Publish `DEVICE_COMPATIBILITY_MATRIX.md` values~~ — done, tiers now in code.
+- ~~Runtime capability detection instead of device-name checks~~ —
+  `device/DeviceTiering.kt` + `device/DeviceCapabilities.kt`, shown in Settings.
+- Adaptive layouts for compact/medium/expanded: **partly done** — the dashboard
+  grid adapts at 320dp cells; every other screen is single-column. No
+  `WindowSizeClass` dependency is used yet.
+- Budgets per tier: memory and background work documented in
+  `docs/PERFORMANCE_GUIDE.md`.
+- Test on the lowest supported Android version and at least one entry-tier and
+  one mainstream device, or disclose that only the POCO was used. **Open** —
+  no device run yet.
 
-Exit criteria: layout verified at 360dp, 600dp, and 840dp widths on a
-real device or a real emulator, with results recorded in `TEST_REPORT.md`.
+Exit criteria: layout verified at 360dp, 600dp, and 840dp widths on a real
+device or a real emulator, with results recorded in `TEST_REPORT.md`.
+**Not met**: no device or emulator run in this cycle.
 
 ## M3 — Resume the product roadmap from the real state
 

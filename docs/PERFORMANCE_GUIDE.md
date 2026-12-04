@@ -69,7 +69,15 @@ battery percentage and device temperature before and after.
 | Four-tab terminal PSS | < 260 MB | < 320 MB | no cap |
 | APK | < 25 MB | < 25 MB | < 30 MB |
 
-These are starting points for discussion, not promises.
+These are starting points for discussion, not promises. The tier a build
+reports comes from `device/DeviceTiering.kt` (RAM + low-RAM flag) and is shown
+in **Settings → This device**; use that label when you record a measurement so
+two phones are compared at the same tier.
+
+Background work: Android may stop the process at any time. The app persists
+the terminal tab list and project data on each change; it does not promise a
+running shell or an in-flight AI call to survive. Budget for restart, not for
+uninterrupted execution.
 
 ## Known slow paths
 

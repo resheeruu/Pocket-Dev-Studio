@@ -104,3 +104,14 @@ version at runtime instead of hard-coding text.
 Export and Godot controls are disabled with explicit "unavailable in this
 build" text. No button reports a made-up output path. Code and 3D screens were
 already honest; they stay that way.
+
+### D-019 - Device tier is computed at runtime, never hard-coded
+
+device/DeviceTiering.kt classifies entry/mainstream/high from total RAM and
+ActivityManager.isLowRamDevice, and the layout from smallestScreenWidthDp.
+DeviceCapabilities reads the real values and Settings shows them. The tier
+sets budgets and warnings only; it never disables a feature silently.
+
+Rejected: a per-model allowlist (POCO X7 Pro special-cased). Reason: it cannot
+describe phones nobody listed, and it teaches the app to lie about unsupported
+hardware.

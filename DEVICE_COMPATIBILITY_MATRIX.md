@@ -19,21 +19,32 @@ cycle**, and no emulator result is confirmed. Everything below that is not
 | Termux grants | `RUN_COMMAND` permission + `allow-external-apps=true` | `runtime/TermuxDoctor.kt` |
 | Network | `INTERNET` for the AI endpoint only | `AndroidManifest.xml` |
 
-## Hardware tiers (definition, not measurement)
+## Hardware tiers (defined in code, not measured on hardware)
 
-| Tier | Working definition | Expected experience | Measured? |
-|------|--------------------|---------------------|-----------|
-| Entry | 3–4 GB RAM, 720p, mid/low SoC, Android 8–11 | Terminal and AI OK; JGit on large repos and split panes will feel slow | No |
-| Mainstream | 6–8 GB RAM, 1080p, 2022-era SoC, Android 12–14 | Intended baseline; all implemented features usable | No |
-| High-performance | 12 GB+ RAM, 120 Hz, flagship SoC, Android 14+ | Headroom for more tabs and multi-pane work | No |
+The tier is computed at runtime by `device/DeviceTiering.kt` from total RAM and
+`ActivityManager.isLowRamDevice`. No device name is hard-coded, and the tier
+only sets budgets and warnings — it never disables a feature silently. The
+detected values are shown in **Settings → This device**.
+
+| Tier | Code rule | Expected experience | Measured? |
+|------|-----------|---------------------|-----------|
+| Entry | low-RAM flag set, or under 3,000 MB reported | Terminal and AI OK; JGit on large repos and split panes will feel slow | No |
+| Mainstream | 3,000–6,999 MB reported | Intended baseline; all implemented features usable | No |
+| High-performance | 7,000 MB or more reported | Headroom for more tabs and multi-pane work | No |
+
+RAM boundaries sit below the nominal figures because Android reports total
+memory: a "4 GB" phone reports about 3,600 MB, a "6 GB" phone about 5,600 MB.
 
 ## Display classes
 
-| Class | Width | State |
-|-------|-------|-------|
-| Compact (phone) | < 600dp | Current UI is built for this shape only |
-| Medium (foldable/tablet) | 600–839dp | Planned (M2); no `WindowSizeClass` in the code yet |
-| Expanded (tablet/desktop mode) | >= 840dp | Planned (M2) |
+| Class | Smallest width | State |
+|-------|----------------|-------|
+| Compact (phone) | < 600dp | Supported; the default shape for every screen |
+| Medium (foldable/tablet) | 600–839dp | Dashboard project grid switches to multiple columns (320dp adaptive cells); other screens are still single-column |
+| Expanded (tablet/desktop mode) | >= 840dp | Same adaptive grid; no dedicated two-pane layouts yet |
+
+`device/DeviceTiering.kt` classifies the width; the UI currently consumes it
+only through `LazyVerticalGrid(GridCells.Adaptive(320.dp))` on the dashboard.
 
 ## Tested-device register
 
@@ -46,10 +57,11 @@ cycle**, and no emulator result is confirmed. Everything below that is not
 
 ## What "supported" means here
 
-The app declares Android 8.0+ because that is the minimum the dependencies and
-`minSdk` allow. That is a **compile-time claim**, not a tested one. Until a
-device is actually run and recorded above, treat the supported matrix as
-unverified and say so in any release note.
+The app declares Android 8.0+ (API 26). `DeviceTiering.MIN_SUPPORTED_SDK` is
+26 and `MAX_KNOWN_SDK` is 35; Settings marks an install outside that range as
+unsupported. That is a **compile-time and code-level claim**, not a tested one.
+Until a device is actually run and recorded above, treat the supported matrix
+as unverified and say so in any release note.
 
 ## How to add a row
 

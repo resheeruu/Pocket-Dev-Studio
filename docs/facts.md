@@ -34,7 +34,9 @@ monthly; delete or fix anything that stops being true.
 | 24 | The SSH private key is written as plain PEM under `filesDir/ssh/id_rsa`. | `ssh/SshKeys.kt` | Read |
 | 25 | Code Studio's screen is a placeholder; the editor engine is not wired to it. | `ui/studio/CodeStudioScreen.kt`, `editor/*.kt` | Read |
 | 26 | 3D Studio, Godot Studio, Workstation, and Export are placeholders in this build. | `ui/studio/ThreeDStudioScreen.kt`, `ui/game-studio/GodotStudioScreen.kt`, `ui/workstation/WorkstationStudioScreen.kt`, `ui/export/ExportScreen.kt` | Read |
-| 27 | No `WindowSizeClass` API is used; layouts are phone-shaped. | `app/src/main` search | Read |
+| 27 | The dashboard adapts its project grid to width (`GridCells.Adaptive(320.dp)`); other screens are single-column. No `WindowSizeClass` API is used. | `ui/screens/DashboardScreen.kt` | Read |
+| 31 | Device tier is computed from total RAM and `isLowRamDevice`; no device name is hard-coded. | `device/DeviceTiering.kt`, `device/DeviceCapabilities.kt` | Read |
+| 32 | Settings shows the detected model, API level, RAM, tier, and layout class. | `ui/screens/SettingsScreen.kt` | Read |
 | 28 | Release signing activates only when `PDS_KEYSTORE_PATH` and the other env vars exist. | `app/build.gradle.kts`, `.github/workflows/android-ci.yml` | Read |
 | 29 | No physical-device run is recorded for this cycle. | `DEVICE_COMPATIBILITY_MATRIX.md` | Reported |
 | 30 | `PHASE_SUMMARY.md` still claims all 14 phases are implemented. | `PHASE_SUMMARY.md` line 4 | Read |

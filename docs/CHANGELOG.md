@@ -3,7 +3,22 @@
 Format: Keep a Changelog, with an explicit "verified" note where a change was
 actually run rather than only compiled.
 
-## [Unreleased] — M1 safety fixes (compiled by CI pending)
+## [Unreleased] — M2 device tiers (compiled and tested by CI, not measured on hardware)
+
+### Added
+
+- `device/DeviceTiering.kt`: entry/mainstream/high classification from total
+  RAM and `ActivityManager.isLowRamDevice`; layout class from
+  `smallestScreenWidthDp`; supported SDK range 26–35.
+- `device/DeviceCapabilities.kt`: runtime read of model, API level, RAM, and
+  width — no hard-coded device names.
+- Settings → **This device**: shows the detected profile and whether the API
+  level is supported.
+- Dashboard project list is now `LazyVerticalGrid(GridCells.Adaptive(320.dp))`,
+  so wide screens get more than one column.
+- `DeviceTieringTest`: RAM boundaries, width boundaries, SDK range.
+
+## [Unreleased] — M1 safety fixes (CI run 47245232149 green)
 
 ### Added
 
