@@ -10,4 +10,12 @@ interface WorkspaceFileStore {
     fun read(relativePath: String): String?
     fun writeAtomic(relativePath: String, content: String): Boolean
     fun restore(relativePath: String): Boolean
+
+    /**
+     * Copy the current file to its hidden `.bak` sibling without changing
+     * the file. Returns true when a backup exists or there is nothing to
+     * lose (new file). Returns false when an existing file could not be
+     * backed up; callers must then refuse to write.
+     */
+    fun checkpoint(relativePath: String): Boolean = true
 }

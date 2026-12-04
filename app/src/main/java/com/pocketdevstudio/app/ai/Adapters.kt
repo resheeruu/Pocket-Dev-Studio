@@ -50,6 +50,13 @@ class TermuxCommandRunner(private val context: Context) : CommandRunner {
  */
 class SafFileChangeApplier(private val store: WorkspaceFileStore) : FileChangeApplier {
 
+    override suspend fun checkpoint(changes: List<ProposedFileChange>): Boolean =
+        withContext(Dispatchers.IO) {
+            changes
+                .filter { it.kind == "CREATE" || it.kind == "MODIFY" }
+                .all { store.checkpoint(it.path) }
+        }
+
     override suspend fun apply(change: ProposedFileChange): Boolean {
         if (change.kind !in setOf("CREATE", "MODIFY")) return false
         if (change.kind == "MODIFY" && change.content.isEmpty()) return false

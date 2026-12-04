@@ -10,6 +10,7 @@ import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -19,13 +20,15 @@ import kotlinx.coroutines.flow.StateFlow
  * Sessions live here rather than in screen state so navigating away and
  * back re-attaches the same running shells (no lost output). A real
  * process death still kills every PTY — Android does not allow a child
- * process to outlive its parent app process; tabs are recreated empty
- * after a restart.
+ * process to outlive its parent app process. The tab list is persisted
+ * and re-opened as fresh shells at HOME; scrollback and running processes
+ * are not restored.
  */
 object TerminalStudioManager {
 
     const val MAX_SESSIONS = 4
     private const val TAG = "TerminalStudio"
+    private const val SESSION_FILE = "terminal-sessions.txt"
 
     /** Standard Android PATH; /system/bin/sh is mksh (interactive). */
     private const val SHELL_PATH = "/system/bin/sh"
@@ -64,6 +67,40 @@ object TerminalStudioManager {
     fun createSession(context: Context): Int? {
         appContext = context.applicationContext
         val id = tabs.create() ?: return null
+        sessions[id] = spawn(context, id, null)
+        refresh()
+        _currentId.value = tabs.currentId
+        persist()
+        return id
+    }
+
+    /** Ensures at least one tab exists (screen entry). */
+    fun ensureSession(context: Context): Int {
+        restoreIfNeeded(context)
+        tabs.currentId?.let { return it }
+        return createSession(context) ?: tabs.ids.first()
+    }
+
+    /**
+     * Rebuilds the persisted tab list as fresh shells. Called once per
+     * process, before the first tab is created.
+     */
+    fun restoreIfNeeded(context: Context) {
+        appContext = context.applicationContext
+        if (sessions.isNotEmpty() || tabs.ids.isNotEmpty()) return
+        val file = sessionFile(context)
+        if (!file.exists()) return
+        val saved = runCatching { TerminalSessionStore.decode(file.readText()) }.getOrNull() ?: return
+        for (tab in saved.tabs) {
+            if (!tabs.restore(tab.id)) continue
+            sessions[tab.id] = spawn(context, tab.id, tab.title)
+        }
+        saved.currentId?.let { tabs.setCurrent(it) }
+        _currentId.value = tabs.currentId
+        refresh()
+    }
+
+    private fun spawn(context: Context, id: Int, title: String?): TerminalSession {
         val home = context.filesDir.absolutePath
         val created = TerminalSession(
             SHELL_PATH,
@@ -78,21 +115,30 @@ object TerminalStudioManager {
             TRANSCRIPT_ROWS,
             sessionClient
         )
-        created.mSessionName = "Shell $id"
-        sessions[id] = created
-        refresh()
-        _currentId.value = tabs.currentId
-        return id
+        created.mSessionName = title ?: "Shell $id"
+        return created
     }
 
-    /** Ensures at least one tab exists (screen entry). */
-    fun ensureSession(context: Context): Int {
-        tabs.currentId?.let { return it }
-        return createSession(context) ?: tabs.ids.first()
+    private fun sessionFile(context: Context) = File(context.filesDir, SESSION_FILE)
+
+    private fun persist() {
+        val context = appContext ?: return
+        if (tabs.ids.isEmpty()) {
+            runCatching { sessionFile(context).delete() }
+            return
+        }
+        val state = SavedSessions(
+            currentId = tabs.currentId,
+            tabs = tabs.ids.map { id -> SavedTab(id, sessions[id]?.mSessionName ?: "Shell $id") }
+        )
+        runCatching { sessionFile(context).writeText(TerminalSessionStore.encode(state)) }
     }
 
     fun setCurrent(id: Int) {
-        if (tabs.setCurrent(id)) _currentId.value = id
+        if (tabs.setCurrent(id)) {
+            _currentId.value = id
+            persist()
+        }
     }
 
     /** Closes a tab and kills its shell if still running. */
@@ -102,6 +148,7 @@ object TerminalStudioManager {
         tabs.close(id)
         refresh()
         _currentId.value = tabs.currentId
+        persist()
     }
 
     /** Kills the shell but keeps the tab (shows exited state). */

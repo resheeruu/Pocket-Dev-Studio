@@ -40,4 +40,12 @@ class SessionTabs(private val maxSessions: Int) {
         currentId = id
         return true
     }
+
+    /** Re-adds a persisted [id] without selecting it; false if invalid. */
+    fun restore(id: Int): Boolean {
+        if (id in ids || atLimit) return false
+        ids.add(id)
+        if (id >= nextId) nextId = id + 1
+        return true
+    }
 }

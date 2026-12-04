@@ -1,6 +1,5 @@
 package com.pocketdevstudio.app.ui.ai
 
-import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,6 +50,7 @@ import com.pocketdevstudio.app.ai.TaskSession
 import com.pocketdevstudio.app.ai.TermuxCommandRunner
 import com.pocketdevstudio.app.ai.Verdict
 import com.pocketdevstudio.app.data.ProjectEntity
+import com.pocketdevstudio.app.security.EncryptedPrefs
 import com.pocketdevstudio.app.workspace.SafFileStore
 import kotlinx.coroutines.launch
 
@@ -76,7 +76,7 @@ fun CommandCenterScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    val prefs = remember { EncryptedPrefs(context, PREFS) }
     val store = remember(project.id) { SafFileStore(context, Uri.parse(project.path)) }
 
     var baseUrl by remember {
@@ -117,11 +117,9 @@ fun CommandCenterScreen(
     }
 
     fun persistConfig() {
-        prefs.edit()
-            .putString(KEY_BASE_URL, baseUrl.trim())
-            .putString(KEY_API_KEY, apiKey.trim())
-            .putString(KEY_MODEL, model.trim())
-            .apply()
+        prefs.putString(KEY_BASE_URL, baseUrl.trim())
+        prefs.putString(KEY_API_KEY, apiKey.trim())
+        prefs.putString(KEY_MODEL, model.trim())
     }
 
     fun refresh() {

@@ -86,4 +86,24 @@ class SessionTabsTest {
         assertEquals(1, tabs.currentId)
         assertTrue(tabs.setCurrent(1))
     }
+
+    @Test
+    fun `restore re-adds a persisted id and keeps nextId ahead`() {
+        val tabs = SessionTabs(4)
+
+        assertTrue(tabs.restore(5))
+        assertEquals(listOf(5), tabs.ids)
+        assertEquals(null, tabs.currentId)
+        assertFalse(tabs.restore(5))
+        assertEquals(6, tabs.create())
+    }
+
+    @Test
+    fun `restore respects the session limit`() {
+        val tabs = SessionTabs(1)
+        tabs.create()
+
+        assertFalse(tabs.restore(9))
+        assertEquals(listOf(1), tabs.ids)
+    }
 }

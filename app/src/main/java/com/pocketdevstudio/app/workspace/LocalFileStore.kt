@@ -49,6 +49,14 @@ class LocalFileStore(private val workspace: Workspace) : WorkspaceFileStore {
         return atomicWrite(target, content)
     }
 
+    override fun checkpoint(relativePath: String): Boolean {
+        val target = PathValidator.resolve(workspace.rootPath, relativePath) ?: return false
+        if (!target.exists()) return true // new file: nothing to lose
+        if (target.isDirectory) return false
+        val backup = File(target.parentFile, ".${target.name}.bak")
+        return runCatching { backup.writeText(target.readText()) }.isSuccess
+    }
+
     override fun restore(relativePath: String): Boolean {
         val name = relativePath.substringAfterLast('/')
         if (name.isEmpty()) return false

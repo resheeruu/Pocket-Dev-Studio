@@ -32,8 +32,17 @@ class TaskSessionTest {
 
     private class FakeApplier : FileChangeApplier {
         val applied = mutableListOf<ProposedFileChange>()
+        val events = mutableListOf<String>()
         var result = true
+        var checkpointResult = true
+
+        override suspend fun checkpoint(changes: List<ProposedFileChange>): Boolean {
+            events += "checkpoint:" + changes.joinToString(",") { it.path }
+            return checkpointResult
+        }
+
         override suspend fun apply(change: ProposedFileChange): Boolean {
+            events += "apply:${change.path}"
             applied += change
             return result
         }
@@ -239,5 +248,73 @@ class TaskSessionTest {
             assertEquals(TaskSession.Phase.ERROR, session.phase)
             assertEquals("Provider HTTP 401", session.lastError)
         }
+    }
+
+    @Test
+    fun `checkpoint runs before the first write`() = runTest {
+        val provider = FakeProvider(
+            reply(
+                """
+                SUMMARY: s
+                FILE: a.txt :: CREATE
+                BEGIN_CONTENT a.txt
+                one
+                END_CONTENT
+                FILE: b.txt :: CREATE
+                BEGIN_CONTENT b.txt
+                two
+                END_CONTENT
+                """.trimIndent()
+            )
+        )
+        val applier = FakeApplier()
+        val session = session(provider, applier = applier)
+
+        session.submit("task")
+        session.executeApproved()
+
+        assertEquals(
+            listOf("checkpoint:a.txt,b.txt", "apply:a.txt", "apply:b.txt"),
+            applier.events
+        )
+        assertEquals(TaskSession.Phase.DONE, session.phase)
+    }
+
+    @Test
+    fun `failed checkpoint writes nothing`() = runTest {
+        val provider = FakeProvider(
+            reply(
+                """
+                SUMMARY: s
+                FILE: a.txt :: CREATE
+                BEGIN_CONTENT a.txt
+                one
+                END_CONTENT
+                """.trimIndent()
+            )
+        )
+        val applier = FakeApplier().apply { checkpointResult = false }
+        val session = session(provider, applier = applier)
+
+        session.submit("task")
+        session.executeApproved()
+
+        assertEquals(TaskSession.Phase.ERROR, session.phase)
+        assertTrue(applier.applied.isEmpty())
+        assertEquals(1, applier.events.size)
+    }
+
+    @Test
+    fun `malformed plan is quarantined before approval`() = runTest {
+        val provider = FakeProvider(
+            reply("SUMMARY: s\nFILE: a.txt :: CREATE\nBEGIN_CONTENT a.txt\nno end marker")
+        )
+        val session = session(provider)
+
+        val plan = session.submit("task")
+
+        assertEquals(TaskSession.Phase.BLOCKED, session.phase)
+        assertTrue(plan.problems.isNotEmpty())
+        assertTrue(session.lastError!!.contains("Unterminated"))
     }
 }

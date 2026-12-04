@@ -94,6 +94,23 @@ class LocalFileStoreTest {
     }
 
     @Test
+    fun `checkpoint backs up current content before any write`() {
+        store.writeAtomic("config.json", "v1")
+        java.io.File(root, ".config.json.bak").delete()
+
+        assertTrue(store.checkpoint("config.json"))
+
+        assertEquals("v1", store.read("config.json"))
+        assertEquals("v1", java.io.File(root, ".config.json.bak").readText())
+    }
+
+    @Test
+    fun `checkpoint treats a missing file as nothing to lose`() {
+        assertTrue(store.checkpoint("brand-new.txt"))
+        assertFalse(java.io.File(root, ".brand-new.txt.bak").exists())
+    }
+
+    @Test
     fun `folders sort before files`() {
         store.writeAtomic("zeta.txt", "1")
         java.io.File(root, "alpha-dir").mkdirs()

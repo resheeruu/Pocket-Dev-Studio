@@ -105,4 +105,76 @@ class PlanFormatTest {
         assertTrue(plan.isEmpty)
         assertEquals("", plan.summary)
     }
+
+    // --- Hardening / fuzz regressions (M1) --------------------------------
+
+    @Test
+    fun `flags unterminated content but keeps what was gathered`() {
+        val plan = PlanFormat.parse(
+            """
+            SUMMARY: s
+            FILE: a.txt :: CREATE
+            BEGIN_CONTENT a.txt
+            partial
+            """.trimIndent()
+        )
+        assertEquals("partial", plan.fileChanges[0].content)
+        assertTrue(plan.problems.any { it.contains("Unterminated") })
+    }
+
+    @Test
+    fun `flags structural mistakes instead of silently dropping them`() {
+        val nested = PlanFormat.parse(
+            """
+            FILE: a.txt :: CREATE
+            BEGIN_CONTENT a.txt
+            BEGIN_CONTENT b.txt
+            text
+            END_CONTENT
+            """.trimIndent()
+        )
+        assertTrue(nested.problems.any { it.contains("Nested") })
+
+        val undeclared = PlanFormat.parse("BEGIN_CONTENT missing.txt\ntext\nEND_CONTENT")
+        assertTrue(undeclared.problems.any { it.contains("undeclared") })
+
+        val duplicate = PlanFormat.parse("FILE: a.txt :: CREATE\nFILE: a.txt :: MODIFY")
+        assertTrue(duplicate.problems.any { it.contains("Duplicate") })
+
+        val blankCommand = PlanFormat.parse("COMMAND:    :: reason")
+        assertTrue(blankCommand.problems.any { it.contains("Blank COMMAND") })
+    }
+
+    @Test
+    fun `rejects NUL bytes and bounds oversized input`() {
+        val withNul = PlanFormat.parse("SUMMARY: a\u0000b\nCOMMAND: ls")
+        assertTrue(withNul.problems.any { it.contains("NUL") })
+        assertEquals("ab", withNul.summary)
+
+        val huge = "x".repeat(PlanFormat.MAX_INPUT_CHARS + 10)
+        val plan = PlanFormat.parse(huge)
+        assertTrue(plan.problems.any { it.contains("exceeds") })
+    }
+
+    @Test
+    fun `bounds per-file content`() {
+        val longLine = "x".repeat(PlanFormat.MAX_CONTENT_CHARS + 10)
+        val plan = PlanFormat.parse(
+            "FILE: a.txt :: CREATE\nBEGIN_CONTENT a.txt\n$longLine\nEND_CONTENT"
+        )
+        assertTrue(plan.problems.any { it.contains("File content exceeds") })
+    }
+
+    @Test
+    fun `arbitrary input never crashes the parser`() {
+        val alphabet = "SUMMRY: COMMAND FILE BEGIN_CONTENT END_CONTENT abc/\\\n\t;|&>$()`\"'"
+        val random = java.util.Random(42)
+        repeat(500) {
+            val length = random.nextInt(400)
+            val text = buildString(length) {
+                repeat(length) { append(alphabet[random.nextInt(alphabet.length)]) }
+            }
+            PlanFormat.parse(text)
+        }
+    }
 }

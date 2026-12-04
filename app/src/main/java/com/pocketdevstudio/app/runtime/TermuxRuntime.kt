@@ -42,8 +42,11 @@ object TermuxRuntime {
     private const val SH_PATH = "/data/data/com.termux/files/usr/bin/sh"
     private const val MIN_RESULT_API_VERSION = "0.109"
 
-    /** Doc-tested default; commands that finish later are abandoned. */
-    const val DEFAULT_TIMEOUT_MS = 60_000L
+    /**
+     * Long enough for real on-device installs and builds. Android can still
+     * kill the app; callers must treat a timeout as a recoverable failure.
+     */
+    const val DEFAULT_TIMEOUT_MS = 15 * 60_000L
 
     data class HealthStatus(
         val termuxInstalled: Boolean,
@@ -108,6 +111,15 @@ object TermuxRuntime {
         }
         if (!PathPolicy.isAllowed(SH_PATH)) {
             failWith(TermuxError.PermissionDeniedByPolicy)
+            return id
+        }
+        val health = healthCheck(appContext)
+        if (!health.termuxInstalled) {
+            failWith(TermuxError.NotInstalled)
+            return id
+        }
+        if (!health.permissionGranted) {
+            failWith(TermuxError.PermissionNotGranted)
             return id
         }
 

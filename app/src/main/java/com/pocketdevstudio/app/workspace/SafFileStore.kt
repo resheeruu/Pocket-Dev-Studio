@@ -71,6 +71,17 @@ class SafFileStore(private val context: Context, treeUri: Uri) : WorkspaceFileSt
         DocumentsContract.renameDocument(resolver, tmp.uri, name) != null
     }.getOrDefault(false)
 
+    override fun checkpoint(relativePath: String): Boolean = runCatching {
+        val target = resolve(relativePath) ?: return true // new file: nothing to lose
+        if (target.isDirectory) return false
+        val old = read(relativePath) ?: return false
+        val parent = target.parentFile ?: return false
+        val name = target.name ?: return false
+        val backup = parent.findFile(".$name.bak")
+            ?: parent.createFile(TEXT_MIME, ".$name.bak") ?: return false
+        writeRaw(backup, old)
+    }.getOrDefault(false)
+
     override fun restore(relativePath: String): Boolean = runCatching {
         val name = relativePath.substringAfterLast('/', "")
         if (name.isEmpty()) return false

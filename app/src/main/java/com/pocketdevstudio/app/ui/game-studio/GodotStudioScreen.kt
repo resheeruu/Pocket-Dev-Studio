@@ -12,10 +12,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pocketdevstudio.app.data.ProjectEntity
@@ -28,7 +24,7 @@ fun GodotStudioScreen(
     initialPath: String = "",
     onBack: () -> Unit
 ) {
-    var status by rememberSaveable { mutableStateOf("No Godot project detected") }
+    val status = "Godot Studio is a placeholder in this build."
 
     Scaffold(
         topBar = {
@@ -47,10 +43,18 @@ fun GodotStudioScreen(
         ) {
             Text("Project: ${project.name}", style = MaterialTheme.typography.titleMedium)
             Text(status, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = "Project scanning and script editing are not implemented yet.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (initialPath.isNotBlank()) {
                 Text("Path: $initialPath", style = MaterialTheme.typography.bodySmall)
             }
-            Button(onClick = { status = "Project scan not configured in this build." }) {
+            Button(
+                onClick = {},
+                enabled = false
+            ) {
                 Text("Scan Project")
             }
             if (projectScriptsPlaceholder().isNotEmpty()) {

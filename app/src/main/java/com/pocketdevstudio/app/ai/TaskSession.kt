@@ -22,6 +22,12 @@ interface CommandRunner {
 /** Seam over the SAF workspace: applies one approved file change. */
 interface FileChangeApplier {
     suspend fun apply(change: ProposedFileChange): Boolean
+
+    /**
+     * Snapshot the pre-apply state of every target before the first write.
+     * Returning false makes [TaskSession] write nothing.
+     */
+    suspend fun checkpoint(changes: List<ProposedFileChange>): Boolean = true
 }
 
 data class Usage(val commandsRun: Int, val promptTokens: Int, val completionTokens: Int)
@@ -47,7 +53,7 @@ class TaskSession(
     private val applier: FileChangeApplier,
     private val maxCommandsPerPlan: Int = 8,
     private val maxTotalTokens: Int = 200_000,
-    private val commandTimeoutMs: Long = 30_000,
+    private val commandTimeoutMs: Long = 15 * 60_000L,
     private val nowMs: () -> Long = System::currentTimeMillis
 ) {
     enum class Phase { IDLE, PLANNING, AWAITING_APPROVAL, EXECUTING, DONE, REJECTED, BLOCKED, ERROR }
@@ -118,7 +124,8 @@ class TaskSession(
         }
 
         // One BLOCK poisons the plan: malicious output never reaches
-        // the approval UI as something executable.
+        // the approval UI as something executable. A structurally
+        // malformed plan is quarantined the same way.
         val blocked = parsed.commands.any {
             PermissionGateway.judgeCommand(it.command) == Verdict.BLOCK
         } || parsed.fileChanges.any {
@@ -127,6 +134,10 @@ class TaskSession(
 
         plan = parsed
         when {
+            parsed.problems.isNotEmpty() -> {
+                phase = Phase.BLOCKED
+                lastError = "Plan rejected: ${parsed.problems.first()}"
+            }
             parsed.isEmpty -> {
                 phase = Phase.BLOCKED
                 lastError = "Model produced no actionable plan"
@@ -189,6 +200,22 @@ class TaskSession(
             if (!outcome.ok) {
                 phase = Phase.ERROR
                 lastError = "Command failed: ${cmd.command}"
+                return evidence
+            }
+        }
+
+        // Snapshot every existing target before the first write. If any
+        // snapshot fails, nothing is modified: a partial apply is worse
+        // than no apply.
+        if (current.fileChanges.isNotEmpty()) {
+            val checkpointed = try {
+                applier.checkpoint(current.fileChanges)
+            } catch (e: Exception) {
+                false
+            }
+            if (!checkpointed) {
+                phase = Phase.ERROR
+                lastError = "Checkpoint failed; no files were written"
                 return evidence
             }
         }

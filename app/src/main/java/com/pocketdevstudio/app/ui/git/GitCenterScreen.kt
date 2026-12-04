@@ -1,6 +1,5 @@
 package com.pocketdevstudio.app.ui.git
 
-import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.Column
@@ -53,6 +52,7 @@ import com.pocketdevstudio.app.git.GitRemoteInfo
 import com.pocketdevstudio.app.git.GitSecrets
 import com.pocketdevstudio.app.git.GitService
 import com.pocketdevstudio.app.git.TreePaths
+import com.pocketdevstudio.app.security.EncryptedPrefs
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -77,7 +77,7 @@ fun GitCenterScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    val prefs = remember { EncryptedPrefs(context, PREFS) }
     val scope = rememberCoroutineScope()
 
     val root = remember(project.path) { resolveRoot(project.path) }
@@ -424,7 +424,7 @@ fun GitCenterScreen(
                 value = gitUser,
                 onValueChange = {
                     gitUser = it
-                    prefs.edit().putString(KEY_GIT_USER, it).apply()
+                    prefs.putString(KEY_GIT_USER, it)
                 },
                 label = { Text("Username") },
                 modifier = Modifier.fillMaxWidth(),
@@ -434,7 +434,7 @@ fun GitCenterScreen(
                 value = gitToken,
                 onValueChange = {
                     gitToken = it
-                    prefs.edit().putString(KEY_GIT_TOKEN, it).apply()
+                    prefs.putString(KEY_GIT_TOKEN, it)
                 },
                 label = { Text("Token / password") },
                 modifier = Modifier

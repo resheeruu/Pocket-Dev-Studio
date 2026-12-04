@@ -13,8 +13,23 @@ android {
         applicationId = "com.pocketdevstudio.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
+    }
+
+    // Release signing is supplied by CI secrets, never committed:
+    //   PDS_KEYSTORE_PATH / PDS_KEYSTORE_PASSWORD / PDS_KEY_ALIAS / PDS_KEY_PASSWORD
+    // When absent (local builds, forks) the release variant stays unsigned.
+    val keystorePath = System.getenv("PDS_KEYSTORE_PATH")
+    signingConfigs {
+        if (!keystorePath.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("PDS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PDS_KEY_ALIAS")
+                keyPassword = System.getenv("PDS_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -24,6 +39,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (!keystorePath.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {

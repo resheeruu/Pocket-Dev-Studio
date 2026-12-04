@@ -1,0 +1,74 @@
+# PROJECT STATUS — Pocket Dev Studio
+
+- **As of:** 2026-12-04
+- **Branch:** `main`
+- **App version:** 1.0.0 (versionCode 2) — set in `app/build.gradle.kts`
+- **Milestone:** M1 (nine defects) implemented; awaiting CI green and on-device verification
+- **Primary test device:** POCO X7 Pro 5G (Android). No other device has been tested in this audit cycle.
+
+## Honest one-paragraph status
+
+Pocket Dev Studio is a real native Android app: Terminal Studio is real
+(PTY shells via Termux libraries), the AI Command Center is real
+(supervised plan → judge → approve → execute → evidence), Git Center is
+real (JGit), and CI builds and tests a debug APK on every push. However,
+the Code Studio editor screen, 3D Studio, Godot Studio, Workstation, and
+Export are placeholders in this build. M1 fixes the nine safety defects
+and adds regression tests, but the new tests have not run locally (no
+Android SDK or Gradle wrapper here) and no physical-device run has been
+recorded in this cycle.
+
+## Milestone state
+
+| Milestone | State | Evidence |
+|-----------|-------|----------|
+| M0 — real audit | Implemented, verified against source | `AUDIT_REPORT.md` |
+| M1 — nine defects | Implemented, not verified | Code + tests in this branch; CI pending |
+| M2 — device tiers | Planned | `DEVICE_COMPATIBILITY_MATRIX.md` defines tiers; no adaptive layout work yet |
+| M3 — feature roadmap | Partly implemented historically, several stubs | `FEATURE_REGISTRY.md` |
+
+## What works today (source-backed)
+
+- **Terminal Studio** — interactive `/system/bin/sh` PTY, up to 4 tabs,
+  split panes, key row, process list, copy/paste. Tab list persists across
+  process death and re-opens as fresh shells; running processes do not survive.
+- **AI Command Center** — BYO OpenAI-compatible endpoint; roles; line-based
+  plan; AUTO/APPROVE/BLOCK judge with hardened shell rules; execution through
+  Termux `RUN_COMMAND`; per-command evidence; checkpoint-before-apply.
+- **Git Center** — status, diff, log, branches, checkout, commit, reset,
+  remotes, push/pull via JGit; GitHub token check; SQLite viewer; loopback
+  static server.
+- **Run command** — manual Termux command screen with timeout and cancel.
+- **Settings** — app version, Termux doctor (static checks plus a real
+  round-trip echo), session-persistence explanation.
+- **Dashboard** — project list from a folder picker and navigation.
+
+## What does not work yet (labelled stubs)
+
+- **Code Studio editor** — `ui/studio/CodeStudioScreen.kt` says "Editor
+  unavailable in this build." Engine classes exist but are not wired in.
+- **3D Studio** — placeholder, no scene viewer.
+- **Godot Studio** — shell; project scan returns an empty list.
+- **Workstation** — an adaptive two-panel shell, not a real multi-tool
+  workstation.
+- **Export & Share** — buttons are no-ops.
+- **Plugin system** — interfaces only; no loader, no sandbox, no marketplace.
+
+## Verification state
+
+| Signal | State |
+|--------|-------|
+| CI compile/test | Green at `04ce039`; M1 changes pending a new run |
+| Local build | Not possible here (no SDK, no wrapper) |
+| Physical device | Not run in this cycle |
+| Emulator | Not confirmed |
+| Unit tests | 174 `@Test` across 29 files after M1; not executed locally |
+
+## Immediate next actions
+
+1. Push M1 and confirm CI green (compile + JVM tests).
+2. Install the CI APK on the POCO X7 Pro and run the Termux doctor,
+   terminal restore, encrypted credential, and checkpoint scenarios.
+3. Label every stub visibly in the UI and docs (Code/3D currently do;
+   Godot/Export need explicit labels).
+4. Start M2 only after M1 passes on a real phone.
