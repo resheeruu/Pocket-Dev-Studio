@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      JAVA_HOME: /usr/lib/jvm/temurin-17
+      PDS_KEYSTORE_BASE64: ${{ secrets.PDS_KEYSTORE_BASE64 }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,11 +36,7 @@ jobs:
 
       - name: Build signed release
         if: env.PDS_KEYSTORE_BASE64 != ''
-        env:
-          PDS_KEYSTORE_PASSWORD: ${{ secrets.PDS_KEYSTORE_PASSWORD }}
-          PDS_KEY_ALIAS: ${{ secrets.PDS_KEY_ALIAS }}
-          PDS_KEY_PASSWORD: ${{ secrets.PDS_KEY_PASSWORD }}
-        run: gradle --no-daemon -p app assembleRelease
+        run: gradle --no-daemon assembleRelease
 
       - name: Zipalign release APK
         if: env.PDS_KEYSTORE_BASE64 != ''
@@ -66,8 +62,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           canary: false
-          files: |
-            app/build/outputs/apk/release/app-release.apk
+          files: app/build/outputs/apk/release/app-release.apk
           tag_name: ${{ github.ref_name }}
           name: "PocketDevStudio ${{ github.ref_name }}"
           body: |
