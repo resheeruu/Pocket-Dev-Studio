@@ -85,15 +85,16 @@ object PlanFormat {
         for (raw in text.lineSequence()) {
             val line = raw.removeSuffix("\r")
 
-            if (contentBuf != null) {
+            val buf = contentBuf
+            if (buf != null) {
                 if (line.trim() == "END_CONTENT") {
                     finishContent()
                 } else {
                     if (line.trimStart().startsWith("BEGIN_CONTENT")) {
                         problems += "Nested BEGIN_CONTENT inside file content"
                     }
-                    contentBuf.append(line).append('\n')
-                    if (contentBuf.length > MAX_CONTENT_CHARS) {
+                    buf.append(line).append('\n')
+                    if (buf.length > MAX_CONTENT_CHARS) {
                         problems += "File content exceeds $MAX_CONTENT_CHARS characters"
                         finishContent()
                     }
