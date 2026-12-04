@@ -3,8 +3,8 @@
 Every row is something a person can re-check in about five minutes. Re-verify
 monthly; delete or fix anything that stops being true.
 
-**Last verified:** 2026-12-04 (audit of commit `04ce039` plus the uncommitted
-M1 edits).
+**Last verified:** 2026-12-04 (audit of commit `04ce039`; M1 fixes landed in
+`0df9b26` and compiled/tests passed in `ce175fa`).
 
 | # | Fact | Source | Verified |
 |---|------|--------|----------|
@@ -12,10 +12,10 @@ M1 edits).
 | 2 | `minSdk` is 26, `targetSdk` is 34. | `app/build.gradle.kts` | Read |
 | 3 | Version is `1.0.0`, versionCode 2 (after the M1 edit). | `app/build.gradle.kts` | Read |
 | 4 | CI runs `gradle --no-daemon build` on push and PR to `main`, then uploads the debug APK. | `.github/workflows/android-ci.yml` | Read |
-| 5 | The last green CI run before M1 was `47225913355` at `04ce039`. | GitHub Actions, `gh run list` | Reported |
+| 5 | The last green CI run before M1 was `47225913355` at `04ce039`; the M1 code is green in `47245232149` at `ce175fa`. | GitHub Actions, `gh run view` | Reported |
 | 6 | The debug APK from that run is 18,328,994 bytes. | `.tmp/ci-apk/app-debug.apk` | Reported |
 | 7 | There is no Gradle wrapper in the repository; local builds are not reproducible on this machine. | repository tree | Read |
-| 8 | The JVM test suite has 29 files and 174 `@Test` methods after M1. | `app/src/test` | Counted |
+| 8 | The JVM test suite has 29 files and 174 `@Test` methods after M1; CI run `47245232149` executed `:app:testDebugUnitTest` and `:app:testReleaseUnitTest` green. | `app/src/test`; GitHub Actions | Counted and executed |
 | 9 | There is no `androidTest` source set. | repository tree | Read |
 | 10 | Terminal Studio uses Termux `terminal-emulator` and `terminal-view` 0.118.3. | `gradle/libs.versions.toml` | Read |
 | 11 | The terminal shell is `/system/bin/sh` with at most 4 tabs. | `terminal/TerminalStudioManager.kt` | Read |

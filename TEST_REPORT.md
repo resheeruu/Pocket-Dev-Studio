@@ -11,7 +11,7 @@ the only build/test signal available in this cycle.
 | Signal | Result | Evidence |
 |--------|--------|----------|
 | CI build at baseline `04ce039` | PASS | GitHub Actions run `47225913355`; debug APK `app-debug.apk`, 18,328,994 bytes |
-| CI build of the M1 changes | **Not run yet** | Changes are uncommitted at report time |
+| CI build of the M1 changes | PASS | GitHub Actions run `47245232149` on `ce175fa`; `:app:testDebugUnitTest` and `:app:testReleaseUnitTest` succeeded; `app-debug` artifact uploaded. Two earlier runs (`47244281595`, `47244676231`) failed on compile errors that are now fixed. |
 | Local Gradle build | Not possible | `gradlew.bat` absent; no Android SDK |
 | Local JVM unit tests | **Not executed** | Same reason |
 | Instrumented (`androidTest`) tests | None exist | No `app/src/androidTest` source set |
@@ -21,15 +21,18 @@ the only build/test signal available in this cycle.
 Do not read any "PASS" below as a device result. It is either a CI result or a
 static check.
 
-## Test inventory (counted, not executed)
+## Test inventory (counted, executed in CI)
 
 | Set | Files | `@Test` methods |
 |-----|-------|-----------------|
 | Baseline `04ce039` | 27 | 153 |
 | After M1 edits | 29 | 174 |
 
-Counts come from `Select-String -Pattern '@Test'` across `app/src/test`. A count
-is not a result.
+Counts come from `Select-String -Pattern '@Test'` across `app/src/test`. The
+M1 set was executed in CI run `47245232149` as part of
+`:app:testDebugUnitTest` and `:app:testReleaseUnitTest` (both PASS). CI does
+not publish per-test XML here, so pass/fail is reported at task level, not per
+method.
 
 ## Tests added in M1
 
@@ -44,30 +47,36 @@ is not a result.
 
 ## Commands actually run in this cycle
 
-Only repository inspection commands ran, for example:
+Repository inspection plus git and CI commands, for example:
 
 ```
 git log --oneline -5
 git status --short
 Get-ChildItem -Recurse app/src/main -Filter *.kt
 Select-String -Path (Get-ChildItem -Recurse app/src/test -Filter *.kt).FullName -Pattern '@Test'
+gh run view 47245232149 --log
 ```
 
-No `gradle` invocation is recorded in this cycle.
+No local `gradle` invocation is recorded in this cycle. All compilation and
+test execution happened on GitHub Actions.
 
-## Exit criteria for M1 (not met yet)
+## Exit criteria for M1
 
-1. A CI run on the M1 commit is green (compile + all JVM tests).
-2. The CI debug APK installs on the POCO X7 Pro.
+1. A CI run on the M1 commit is green (compile + all JVM tests). **MET** —
+   run `47245232149`.
+2. The CI debug APK installs on the POCO X7 Pro. **NOT MET** — no device here.
 3. On device: Termux doctor passes; a >30 s command completes; terminal tabs
    return after force-stop as fresh shells; credentials are unreadable in a
-   prefs dump; a failed checkpoint writes nothing.
+   prefs dump; a failed checkpoint writes nothing. **NOT MET** — no device.
 4. Each item above is pasted into this file with the date and the device build.
+   **PARTIAL** — item 1 only.
 
 ## Target acceptance
 
 - Local checks: NOT RUN (no toolchain).
+- CI checks (compile + JVM tests): PASS, run `47245232149`.
 - Staging/release environment: NOT PERFORMED.
+- Release signing: NOT PERFORMED (no keystore secrets configured).
 - Device: NOT PERFORMED.
-- Next permitted step: push the M1 commit, watch the CI run, then install the
-  artifact on a real phone and fill in the device rows.
+- Next permitted step: install the `app-debug` artifact from run
+  `47245232149` on a real phone and fill in the device rows above.

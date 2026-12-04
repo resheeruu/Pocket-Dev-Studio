@@ -3,7 +3,7 @@
 - **As of:** 2026-12-04
 - **Branch:** `main`
 - **App version:** 1.0.0 (versionCode 2) — set in `app/build.gradle.kts`
-- **Milestone:** M1 (nine defects) implemented; awaiting CI green and on-device verification
+- **Milestone:** M1 (nine defects) implemented and CI-green; on-device verification pending
 - **Primary test device:** POCO X7 Pro 5G (Android). No other device has been tested in this audit cycle.
 
 ## Honest one-paragraph status
@@ -14,16 +14,17 @@ Pocket Dev Studio is a real native Android app: Terminal Studio is real
 real (JGit), and CI builds and tests a debug APK on every push. However,
 the Code Studio editor screen, 3D Studio, Godot Studio, Workstation, and
 Export are placeholders in this build. M1 fixes the nine safety defects
-and adds regression tests, but the new tests have not run locally (no
-Android SDK or Gradle wrapper here) and no physical-device run has been
-recorded in this cycle.
+and adds regression tests; CI compiled the app and ran the full JVM suite
+green in run `47245232149`. No local Gradle run is possible here (no
+Android SDK or wrapper), and no physical-device run has been recorded in
+this cycle.
 
 ## Milestone state
 
 | Milestone | State | Evidence |
 |-----------|-------|----------|
 | M0 — real audit | Implemented, verified against source | `AUDIT_REPORT.md` |
-| M1 — nine defects | Implemented, not verified | Code + tests in this branch; CI pending |
+| M1 — nine defects | Implemented, CI-green, not device-verified | Code + tests in this branch; run `47245232149` |
 | M2 — device tiers | Planned | `DEVICE_COMPATIBILITY_MATRIX.md` defines tiers; no adaptive layout work yet |
 | M3 — feature roadmap | Partly implemented historically, several stubs | `FEATURE_REGISTRY.md` |
 
@@ -58,15 +59,15 @@ recorded in this cycle.
 
 | Signal | State |
 |--------|-------|
-| CI compile/test | Green at `04ce039`; M1 changes pending a new run |
+| CI compile/test | Green in `47245232149` (M1 code, `ce175fa`) |
 | Local build | Not possible here (no SDK, no wrapper) |
 | Physical device | Not run in this cycle |
 | Emulator | Not confirmed |
-| Unit tests | 174 `@Test` across 29 files after M1; not executed locally |
+| Unit tests | 174 `@Test` across 29 files; executed by CI (`testDebugUnitTest`, `testReleaseUnitTest`), not locally |
 
 ## Immediate next actions
 
-1. Push M1 and confirm CI green (compile + JVM tests).
+1. ~~Push M1 and confirm CI green~~ — done, run `47245232149`.
 2. Install the CI APK on the POCO X7 Pro and run the Termux doctor,
    terminal restore, encrypted credential, and checkpoint scenarios.
 3. Label every stub visibly in the UI and docs (Code/3D currently do;
